@@ -1,0 +1,7 @@
+{
+  "name": "@poketrole/game-engine",
+  "private": true,
+  "type": "module",
+  "exports": "./src/world.ts",
+  "dependencies": { "@poketrole/map-format": "*" }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@poketrole/asset-importer",
+  "private": true,
+  "type": "module",
+  "exports": "./src/import.ts",
+  "dependencies": {
+    "@poketrole/game-engine": "*",
+    "@poketrole/map-format": "*",
+    "fast-png": "8.0.0",
+    "zod": "4.3.6"
+  }
+}

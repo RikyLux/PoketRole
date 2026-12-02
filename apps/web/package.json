@@ -1,0 +1,11 @@
+{
+  "name": "@poketrole/web",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@poketrole/game-engine": "*",
+    "@poketrole/map-format": "*",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  }
+}

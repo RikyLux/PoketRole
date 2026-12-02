@@ -1,0 +1,25 @@
+{
+  "name": "poketrole",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^22.18.0 || >=24.0.0" },
+  "workspaces": ["apps/*", "packages/*", "tools/*"],
+  "scripts": {
+    "import:assets": "node tools/asset-importer/src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/tasks",
+    "build": "vite build apps/web",
+    "play": "node apps/web/play.ts",
+    "test:e2e": "npm run build && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.6",
+    "vitest": "4.1.11"
+  }
+}
