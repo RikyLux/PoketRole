@@ -2,26 +2,35 @@
 
 PoketRole esegue nel browser giochi creati con mappe in formato Porymap Emerald. Il motore TypeScript usa le mappe, la grafica e gli eventi del progetto locale scelto all’avvio.
 
-## Avvia PoketRole
+## Collega un progetto locale
 
-Servono Node.js 22.18 o successivo nella serie 22, oppure Node.js 24 o successivo, e npm. Scegli la cartella di un progetto originale con il descrittore `poketrole.json` nella radice. Il descrittore indica mappe, tileset, sprite, posizione iniziale e azioni degli eventi. [Formato del progetto](docs/RPG-101.md#formato-di-ingresso)
-
-Dalla cartella di PoketRole esegui questi comandi in PowerShell. Quando richiesto, incolla il percorso della cartella che contiene `poketrole.json`.
+Servono Node.js 22.18 o successivo nella serie 22, oppure Node.js 24 o successivo, e npm. Dalla cartella di PoketRole esegui questi comandi in PowerShell per collegare il checkout locale.
 
 ```powershell
 npm.cmd install
+npm.cmd run import:project -- 'D:\Lavoro\Other\pokeemerald'
+```
+
+Il comando legge gli indici di Porymap e salva il percorso in `local-data/project.json`. PoketRole usa la cartella sorgente sul disco. Per cambiare progetto, rilancia il comando con il nuovo percorso.
+
+Il checkout `D:\Lavoro\Other\pokeemerald` è il sorgente della build Game Boy Advance. Questa copia è priva di `poketrole.json`, il descrittore richiesto per l’avvio nativo.
+
+## Avvia PoketRole
+
+Dopo aver collegato un progetto compatibile con risorse originali o autorizzate, verifica che contenga `poketrole.json` nella radice. Il descrittore indica mappe, tileset, sprite, posizione iniziale e azioni degli eventi. [Formato del progetto](docs/RPG-101.md#formato-di-ingresso)
+
+```powershell
 npm.cmd run build
-$progettoPoketRole = Read-Host 'Cartella del progetto con poketrole.json'
-npm.cmd run play -- "$progettoPoketRole"
+npm.cmd run play
 ```
 
 Apri l’indirizzo stampato nel terminale, di solito `http://127.0.0.1:4173/`. Il gioco parte dalla mappa iniziale. Dopo la prima installazione delle dipendenze, tutto funziona in locale. Il comando `play` converte il progetto in memoria e avvia il server su localhost.
 
 Usa le frecce per muoverti ed **E** per interagire o continuare un dialogo. Il gioco gestisce collisioni, collegamenti tra mappe, porte, dialoghi, oggetti e incontri. I progressi si salvano automaticamente nel browser per ogni ID e versione del progetto e si ritrovano quando si riapre lo stesso indirizzo.
 
-Per provare una modifica, salva da Porymap, ferma il server con **Ctrl+C** e rilancia `npm.cmd run play -- "$progettoPoketRole"`. Le mappe vengono rilette dal disco. Dialoghi e meccaniche usano le azioni dichiarate in `poketrole.json`.
+Per provare una modifica, salva da Porymap, ferma il server con **Ctrl+C** e rilancia `npm.cmd run play`. Le mappe vengono rilette dal disco. Dialoghi e meccaniche usano le azioni dichiarate in `poketrole.json`.
 
-Il checkout `D:\Lavoro\Other\pokeemerald` è il sorgente della build Game Boy Advance. Questa copia è priva di `poketrole.json`. Per avviare il motore nativo, scegli un progetto compatibile con risorse originali o autorizzate.
+Puoi anche passare il percorso di un progetto direttamente a `npm.cmd run play --` per quella sessione.
 
 ## Verifiche
 

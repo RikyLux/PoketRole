@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
 import { convertPackage, ImportError } from "../../tools/asset-importer/src/import.ts";
+import { selectedLocalProject } from "../../tools/asset-importer/src/local-project.ts";
 
 const root = new URL("./", import.meta.url);
 
@@ -38,12 +39,12 @@ export async function serveGame(source: string, port = 4173) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [source] = process.argv.slice(2);
-  if (!source || process.argv.length !== 3) {
-    console.error("Uso: npm run play -- <cartella con poketrole.json>");
+  if (process.argv.length > 3) {
+    console.error("Uso: npm run play [-- <cartella con poketrole.json>]");
     process.exitCode = 2;
   } else {
     try {
-      (await serveGame(source)).printUrls();
+      (await serveGame(source ?? await selectedLocalProject())).printUrls();
     } catch (error) {
       if (error instanceof ImportError) {
         for (const { path, message } of error.diagnostics) console.error(`${path}: ${message}`);

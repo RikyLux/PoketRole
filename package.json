@@ -6,6 +6,7 @@
   "engines": { "node": "^22.18.0 || >=24.0.0" },
   "workspaces": ["apps/*", "packages/*", "tools/*"],
   "scripts": {
+    "import:project": "node tools/asset-importer/src/local-project.ts",
     "import:assets": "node tools/asset-importer/src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/tasks",
