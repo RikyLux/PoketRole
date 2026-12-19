@@ -154,10 +154,11 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-export function NumberInput({ value, onChange, min = 0, max, step = 1, width = 72 }: { value: number | undefined; onChange: (value: number) => void; min?: number; max?: number; step?: number; width?: number }) {
+export function NumberInput({ value, onChange, min = 0, max, step = 1, width = 72, label }: { value: number | undefined; onChange: (value: number) => void; min?: number; max?: number; step?: number; width?: number; label?: string }) {
   return (
     <input
       type="number"
+      aria-label={label}
       value={value ?? ""}
       min={min}
       max={max}
@@ -172,21 +173,21 @@ export function NumberInput({ value, onChange, min = 0, max, step = 1, width = 7
 }
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const key = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
-  }, [onClose]);
+    dialog.current?.showModal();
+  }, []);
   return (
-    <div className="velo" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className={`dialogo ${wide ? "largo" : ""}`} role="dialog" aria-label={title}>
-        <header>
-          <h2>{title}</h2>
-          <button className="icona" onClick={onClose} aria-label="Chiudi">✕</button>
-        </header>
-        {children}
-      </div>
-    </div>
+    <dialog ref={dialog} className={`dialogo ${wide ? "largo" : ""}`} aria-label={title} onCancel={(event) => {
+      event.preventDefault();
+      onClose();
+    }}>
+      <header>
+        <h2>{title}</h2>
+        <button className="icona" onClick={onClose} aria-label="Chiudi">✕</button>
+      </header>
+      {children}
+    </dialog>
   );
 }
 

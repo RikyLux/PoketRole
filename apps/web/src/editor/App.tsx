@@ -1,16 +1,13 @@
-/**
- * Guscio dell'editor in stile Porymap: barra degli strumenti, elenco delle mappe a sinistra,
- * schede (Mappa, Eventi, Intestazione, Collegamenti, Incontri, Tileset) al centro con la vista
- * della mappa, pannello delle proprietà a destra e barra di stato in basso.
- */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AiButton, AiStudio, type AiBackground, type AiKind } from "../shared/ai-studio.tsx";
+import { AiButton, AiStudio, type AiBackground, type AiKind, type MapGenerationRequest } from "../shared/ai-studio.tsx";
 import { loadChiediAI } from "../shared/chiedi-ai.ts";
+import { StudioNav } from "../shared/studio.tsx";
 import { TILE, getString, objectCell } from "../shared/tiled.ts";
 import { MARGIN_X, MARGIN_Y, MapCanvas, eventStyle, hoverListeners, renderMap } from "./MapCanvas.tsx";
 import {
   ConnectionsPanel, EncountersPanel, EventPanel, HeaderPanel, MapList, NewMapDialog, TilePanel, TilesetView, ToolPanel,
 } from "./panels.tsx";
+import { readSketch } from "./genera-mappa.ts";
 import { describeCell, store, useStore, type Tab, type Tool } from "./store.ts";
 
 type MainTab = { id: Tab; label: string; key: string };
@@ -18,9 +15,9 @@ type MainTab = { id: Tab; label: string; key: string };
 const TABS: MainTab[] = [
   { id: "mappa", label: "Mappa", key: "1" },
   { id: "eventi", label: "Eventi", key: "2" },
-  { id: "intestazione", label: "Intestazione", key: "3" },
+  { id: "intestazione", label: "Impostazioni", key: "3" },
   { id: "collegamenti", label: "Collegamenti", key: "4" },
-  { id: "incontri", label: "Incontri selvatici", key: "5" },
+  { id: "incontri", label: "Incontri", key: "5" },
   { id: "tileset", label: "Tileset", key: "6" },
 ];
 
@@ -123,16 +120,45 @@ async function saveBeforeAi() {
   return store.dirtyCount === 0;
 }
 
+/** «Genera mappa» dello studio: lo schizzo diventa una mappa nuova o modifica quella aperta. */
+function generateFromSketch({ pixels, cell, target, id, name }: MapGenerationRequest) {
+  const grid = readSketch(pixels.data, pixels.width, pixels.height, cell[0], cell[1]);
+  const result = store.generateFromSketch(grid, target === "aperta" ? { mode: "aperta" } : { mode: "nuova", id, name });
+  if (result.ok) store.setTab("mappa");
+  return result;
+}
+
 function aiKindForTab(): AiKind {
   if (store.tab === "eventi") return "eventi";
   if (store.tab === "tileset") return "tile";
   return "mappa";
 }
 
-function Toolbar({ onAi }: { onAi: () => void }) {
+function EditorHeader({ onAi }: { onAi: () => void }) {
   const editor = useStore();
   const doc = editor.current;
   const dirty = editor.dirtyCount;
+  return (
+    <div className="editor-header">
+      <div>
+        <h1 className="workspace-title">{doc ? getString(doc.map, "nome") || doc.id : "Editor mappe"}</h1>
+        <p className="workspace-subtitle">{doc ? `${doc.map.width} × ${doc.map.height} celle · ${editor.objects(doc).length} eventi` : "Scegli o crea una mappa per iniziare."}</p>
+      </div>
+      <div className="workspace-actions">
+        <button className="studio-button icon-only" onClick={() => editor.undo()} disabled={!doc?.undo.length} aria-label="Annulla" title="Annulla (Ctrl+Z)">↶</button>
+        <button className="studio-button icon-only" onClick={() => editor.redo()} disabled={!doc?.redo.length} aria-label="Ripeti" title="Ripeti (Ctrl+Y)">↷</button>
+        <AiButton onClick={onAi} />
+        <button className="studio-button" onClick={() => void playHere()} disabled={!doc} title="Apre il gioco su questa mappa, nella cella selezionata"><span aria-hidden="true">▶</span> Prova qui</button>
+        <button className="studio-button primary" onClick={() => void editor.saveAll()} disabled={!dirty} title="Salva tutto (Ctrl+S)">
+          Salva{dirty ? ` (${dirty})` : ""}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ViewControls({ onCenter }: { onCenter: () => void }) {
+  const editor = useStore();
   const toggle = (key: "grid" | "showEvents" | "showCollision") => {
     editor[key] = !editor[key];
     editor.changed();
@@ -142,34 +168,20 @@ function Toolbar({ onAi }: { onAi: () => void }) {
     editor.changed();
   };
   return (
-    <header className="barra">
-      <strong className="marchio">PoketRole <span>Editor</span></strong>
+    <div className="vista-comandi" role="group" aria-label="Opzioni di visualizzazione">
       <div className="gruppo">
-        <button className={dirty ? "primario" : ""} onClick={() => void editor.saveAll()} title="Salva tutto (Ctrl+S)">
-          Salva{dirty ? ` (${dirty})` : ""}
-        </button>
-        <button onClick={() => editor.undo()} disabled={!doc?.undo.length} title="Annulla (Ctrl+Z)">↶</button>
-        <button onClick={() => editor.redo()} disabled={!doc?.redo.length} title="Ripeti (Ctrl+Y)">↷</button>
+        <button aria-pressed={editor.grid} className={editor.grid ? "attivo" : ""} onClick={() => toggle("grid")} title="Griglia (G)">Griglia</button>
+        <button aria-pressed={editor.showEvents} className={editor.showEvents ? "attivo" : ""} onClick={() => toggle("showEvents")} title="Mostra gli eventi anche nella scheda Mappa">Eventi</button>
+        <button aria-pressed={editor.showCollision} className={editor.showCollision ? "attivo" : ""} onClick={() => toggle("showCollision")} title="Mostra le collisioni sopra la mappa">Collisioni</button>
+        <a className="bottone salta-pannello" href="#pannello-mappa">Strumenti ↓</a>
       </div>
       <div className="gruppo">
-        <button className={editor.grid ? "attivo" : ""} onClick={() => toggle("grid")} title="Griglia (G)">Griglia</button>
-        <button className={editor.showEvents ? "attivo" : ""} onClick={() => toggle("showEvents")} title="Mostra gli eventi anche nella scheda Mappa">Eventi</button>
-        <button className={editor.showCollision ? "attivo" : ""} onClick={() => toggle("showCollision")} title="Mostra le collisioni sopra la mappa">Collisioni</button>
-      </div>
-      <div className="gruppo">
-        <button onClick={() => zoom(-1)} title="Riduci (Ctrl+rotella)">−</button>
+        <button onClick={onCenter}>Centra</button>
+        <button onClick={() => zoom(-1)} disabled={editor.zoom === 1} aria-label="Riduci zoom" title="Riduci (Ctrl+rotella)">−</button>
         <span className="zoom">{editor.zoom * 100}%</span>
-        <button onClick={() => zoom(1)} title="Ingrandisci (Ctrl+rotella)">+</button>
+        <button onClick={() => zoom(1)} disabled={editor.zoom === 6} aria-label="Aumenta zoom" title="Ingrandisci (Ctrl+rotella)">+</button>
       </div>
-      <div className="spazio" />
-      <div className="gruppo">
-        <AiButton onClick={onAi} />
-      </div>
-      <div className="gruppo">
-        <button onClick={() => void playHere()} disabled={!doc} title="Apre il gioco su questa mappa, nella cella selezionata">▶ Prova qui</button>
-        <a className="bottone" href="./index.html">Gioco</a>
-      </div>
-    </header>
+    </div>
   );
 }
 
@@ -177,12 +189,11 @@ function MainTabs() {
   const editor = useStore();
   const active = mainTabOf(editor.tab);
   return (
-    <nav className="schede" role="tablist">
+    <nav className="schede" aria-label="Sezioni dell’editor">
       {TABS.map((tab) => (
         <button
           key={tab.id}
-          role="tab"
-          aria-selected={active === tab.id}
+          aria-pressed={active === tab.id}
           className={active === tab.id ? "attiva" : ""}
           title={`Alt+${tab.key}`}
           onClick={() => editor.setTab(tab.id)}
@@ -199,14 +210,22 @@ function MapView() {
   const centered = useRef<string | undefined>(undefined);
   const selected = editor.selected();
   const doc = editor.current;
+  const centerMap = () => {
+    const element = scroller.current;
+    if (!element) return;
+    element.scrollLeft = (element.scrollWidth - element.clientWidth) / 2;
+    element.scrollTop = (element.scrollHeight - element.clientHeight) / 2;
+  };
 
   // all'apertura di una mappa, centra la vista
   useLayoutEffect(() => {
     const element = scroller.current;
     if (!element || !doc || centered.current === doc.path) return;
     centered.current = doc.path;
-    element.scrollLeft = (MARGIN_X * TILE * editor.zoom) - 24;
-    element.scrollTop = (MARGIN_Y * TILE * editor.zoom) - 24;
+    const left = MARGIN_X * TILE * editor.zoom;
+    const top = MARGIN_Y * TILE * editor.zoom;
+    element.scrollLeft = doc.map.width * TILE * editor.zoom < element.clientWidth ? (element.scrollWidth - element.clientWidth) / 2 : left;
+    element.scrollTop = doc.map.height * TILE * editor.zoom < element.clientHeight ? (element.scrollHeight - element.clientHeight) / 2 : top;
   });
 
   useEffect(() => {
@@ -222,18 +241,21 @@ function MapView() {
   }, [selected?.id, editor.current?.path]);
 
   return (
-    <div className="vista" ref={scroller}>
-      <div className="tela"><MapCanvas /></div>
-    </div>
+    <>
+      {doc && <ViewControls onCenter={centerMap} />}
+      <div className="vista" id="tela-mappa" ref={scroller} tabIndex={0} role="region" aria-label="Area di lavoro della mappa">
+        <div className="tela"><MapCanvas /></div>
+      </div>
+    </>
   );
 }
 
 function MapSubTabs() {
   const editor = useStore();
   return (
-    <nav className="sottoschede">
+    <nav className="sottoschede" aria-label="Modalità disegno">
       {(["mappa", "collisioni"] as const).map((tab) => (
-        <button key={tab} className={editor.tab === tab ? "attiva" : ""} onClick={() => editor.setTab(tab)}>
+        <button key={tab} aria-pressed={editor.tab === tab} className={editor.tab === tab ? "attiva" : ""} onClick={() => editor.setTab(tab)}>
           {tab === "mappa" ? "Tile" : "Collisioni"}
         </button>
       ))}
@@ -264,7 +286,16 @@ function SidePanel() {
     default:
       return null;
   }
-  return <aside className="destra">{content}</aside>;
+  const title = editor.tab === "mappa" || editor.tab === "collisioni" ? "Disegno" : TABS.find((tab) => tab.id === editor.tab)?.label;
+  return (
+    <aside className="destra" id="pannello-mappa" aria-label={title}>
+      <div className="pannello-testa">
+        <h2 className="pannello-titolo">{title}</h2>
+        {editor.tab !== "tileset" && <a className="bottone salta-pannello" href="#tela-mappa">Mappa ↑</a>}
+      </div>
+      {content}
+    </aside>
+  );
 }
 
 function Center() {
@@ -299,8 +330,8 @@ function StatusBar() {
   return (
     <footer className="stato">
       <span className="cella">{info || "\u00a0"}</span>
-      <span className="messaggio">{editor.status}</span>
-      {doc && <span className="dimensioni">{getString(doc.map, "nome") || doc.id} · {doc.map.width}×{doc.map.height} · {editor.objects(doc).length} eventi</span>}
+      <span className="messaggio" role="status">{editor.status}</span>
+      {doc && <span className="dimensioni">{doc.path}</span>}
     </footer>
   );
 }
@@ -365,21 +396,27 @@ export function App() {
     void loadChiediAI(AI_APP);
   }, []);
 
-  if (editor.error) {
+  if (editor.error || !editor.ready) {
     return (
-      <div className="caricamento errore">
-        <h1>Impossibile aprire il progetto</h1>
-        <p>{editor.error}</p>
-        <p>Avvia l'editor con <code>npm run play</code> o con il server di sviluppo, da un progetto che contiene <code>gioco.json</code>.</p>
+      <div className="editor">
+        <StudioNav section="editor" />
+        <main className="workspace-feedback" role={editor.error ? "alert" : "status"}>
+          <h1>{editor.error ? "Impossibile aprire il progetto" : "Caricamento del progetto…"}</h1>
+          {editor.error && <>
+            <p>{editor.error}</p>
+            <p>Avvia l'editor con <code>npm run play</code> o con il server di sviluppo, da un progetto che contiene <code>gioco.json</code>.</p>
+            <button className="studio-button" onClick={() => location.reload()}>Riprova</button>
+          </>}
+        </main>
       </div>
     );
   }
-  if (!editor.ready) return <div className="caricamento">Caricamento del progetto…</div>;
 
   const hasSide = editor.tab !== "incontri";
   return (
     <div className="editor">
-      <Toolbar onAi={() => setAi({ open: true, kind: ai.kind ?? aiKindForTab() })} />
+      <StudioNav section="editor" project={editor.data.nome} />
+      <EditorHeader onAi={() => setAi({ open: true, kind: ai.kind ?? aiKindForTab() })} />
       <div className={`corpo${hasSide ? "" : " senza-destra"}`}>
         <aside className="sinistra"><MapList /></aside>
         <main className="centro">
@@ -398,6 +435,7 @@ export function App() {
           backgrounds={aiBackgrounds()}
           context={aiContext}
           beforeSend={saveBeforeAi}
+          onGenerateMap={generateFromSketch}
           onClose={() => setAi({ ...ai, open: false })}
         />
       )}

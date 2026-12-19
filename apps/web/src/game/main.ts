@@ -19,7 +19,7 @@ void loadChiediAI("PoketRole · Gioco");
 function resize() {
   const help = document.getElementById("aiuto");
   const reserved = help ? help.offsetHeight + 24 : 24;
-  const scale = Math.max(1, Math.floor(Math.min(window.innerWidth / SCREEN_W, (window.innerHeight - reserved) / SCREEN_H)));
+  const scale = Math.max(1, Math.floor(Math.min((window.innerWidth - 24) / SCREEN_W, (window.innerHeight - reserved) / SCREEN_H)));
   canvas.style.width = `${SCREEN_W * scale}px`;
   canvas.style.height = `${SCREEN_H * scale}px`;
 }
@@ -35,7 +35,11 @@ function showConsole() {
 async function boot() {
   const params = new URLSearchParams(location.search);
   const testRun = Boolean(params.get("prova"));
-  if (!testRun) homeStatus("Caricamento del mondo…");
+  if (!testRun) {
+    const hero = document.querySelector<HTMLImageElement>("#home-illustrazione")!;
+    hero.src = new URL("../../../../assets/borgo-limelume/anteprima-mappa.png", import.meta.url).href;
+    homeStatus("Caricamento del mondo…");
+  }
   let world;
   try {
     world = await loadWorld();

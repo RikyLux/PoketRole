@@ -18,10 +18,7 @@ export function homeStatus(message: string, error = false) {
 }
 
 /** Disegna l'intera mappa (livelli sotto e sopra, senza personaggi) su un canvas a scala 1. */
-function renderPreview(map: GameMap): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
-  canvas.width = map.width * TILE;
-  canvas.height = map.height * TILE;
+function renderPreview(canvas: HTMLCanvasElement, map: GameMap) {
   const context = canvas.getContext("2d")!;
   context.imageSmoothingEnabled = false;
   context.fillStyle = map.background;
@@ -36,7 +33,6 @@ function renderPreview(map: GameMap): HTMLCanvasElement {
       }
     }
   }
-  return canvas;
 }
 
 function describe(map: GameMap) {
@@ -62,10 +58,15 @@ export function showHome(world: World, save: SaveState | undefined): Promise<Hom
   const list = root.querySelector<HTMLElement>("#home-mappe")!;
   const resume = root.querySelector<HTMLButtonElement>("#home-continua")!;
   const resumeInfo = root.querySelector<HTMLElement>("#home-salvataggio")!;
+  const search = root.querySelector<HTMLInputElement>("#home-cerca")!;
+  const empty = root.querySelector<HTMLElement>("#home-nessun-risultato")!;
+  const count = root.querySelector<HTMLElement>("#home-numero-mappe")!;
+  const start = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   root.querySelector("#home-mondo")!.textContent = world.data.nome;
+  root.querySelector<HTMLElement>("#home-progetto")!.hidden = false;
 
-  const maps = world.data.mappe.map((path) => [...world.maps.values()].find((map) => map.path === path)).filter((map): map is GameMap => Boolean(map));
-  for (const map of world.maps.values()) if (!maps.includes(map)) maps.push(map);
+  const byPath = new Map([...world.maps.values()].map((map) => [map.path, map]));
+  const maps = [...new Set([...world.data.mappe.flatMap((path) => byPath.get(path) ?? []), ...world.maps.values()])];
 
   let remembered: string | null = null;
   try {
@@ -73,7 +74,16 @@ export function showHome(world: World, save: SaveState | undefined): Promise<Hom
   } catch { /* nessuna preferenza */ }
   const selected = world.maps.has(remembered ?? "") ? remembered! : world.data.inizio.mappa;
 
-  list.replaceChildren(...maps.map((map) => {
+  const previews = new Map<HTMLCanvasElement, GameMap>();
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      const canvas = target as HTMLCanvasElement;
+      renderPreview(canvas, previews.get(canvas)!);
+      observer.unobserve(canvas);
+    }
+  }, { rootMargin: "160px" });
+  const cards = maps.map((map) => {
     const label = document.createElement("label");
     label.className = "mappa";
     const input = document.createElement("input");
@@ -81,9 +91,13 @@ export function showHome(world: World, save: SaveState | undefined): Promise<Hom
     input.name = "mappa";
     input.value = map.id;
     input.checked = map.id === selected;
-    const preview = renderPreview(map);
+    const preview = document.createElement("canvas");
+    preview.width = map.width * TILE;
+    preview.height = map.height * TILE;
     preview.className = "anteprima";
     preview.setAttribute("aria-hidden", "true");
+    previews.set(preview, map);
+    observer.observe(preview);
     const title = document.createElement("strong");
     title.textContent = map.name;
     const details = document.createElement("small");
@@ -96,9 +110,31 @@ export function showHome(world: World, save: SaveState | undefined): Promise<Hom
       label.append(input, preview, title, details);
     }
     label.addEventListener("dblclick", () => form.requestSubmit());
-    return label;
-  }));
-  if (!list.querySelector("input:checked")) list.querySelector<HTMLInputElement>("input")?.click();
+    return { label, input, name: map.name, query: `${map.name} ${map.id}`.toLocaleLowerCase("it") };
+  });
+  list.replaceChildren(...cards.map(({ label }) => label));
+  if (!cards.some(({ input }) => input.checked) && cards[0]) cards[0].input.checked = true;
+
+  const updateSelection = () => {
+    const choice = cards.find(({ input, label }) => input.checked && !label.hidden);
+    start.disabled = !choice;
+    if (choice) start.title = `Inizia da ${choice.name}`;
+    else start.removeAttribute("title");
+  };
+  const filterMaps = () => {
+    const query = search.value.trim().toLocaleLowerCase("it");
+    const visible = cards.filter(({ label, query: text }) => {
+      label.hidden = !text.includes(query);
+      return !label.hidden;
+    });
+    count.textContent = visible.length === 1 ? "1 mappa" : `${visible.length} mappe`;
+    count.hidden = false;
+    empty.hidden = visible.length > 0;
+    updateSelection();
+  };
+  search.addEventListener("input", filterMaps);
+  list.addEventListener("change", updateSelection);
+  filterMaps();
 
   if (save) {
     resume.hidden = false;
@@ -109,19 +145,21 @@ export function showHome(world: World, save: SaveState | undefined): Promise<Hom
   homeStatus("");
   form.hidden = false;
   root.hidden = false;
-  list.querySelector<HTMLInputElement>("input:checked")?.focus();
 
   return new Promise((resolve) => {
     const finish = (choice: HomeChoice) => {
       form.removeEventListener("submit", onSubmit);
       resume.removeEventListener("click", onResume);
+      search.removeEventListener("input", filterMaps);
+      list.removeEventListener("change", updateSelection);
+      observer.disconnect();
       root.hidden = true;
       resolve(choice);
     };
     const onSubmit = (event: SubmitEvent) => {
       event.preventDefault();
       const mappa = new FormData(form).get("mappa");
-      if (typeof mappa !== "string" || !world.maps.has(mappa)) return;
+      if (start.disabled || typeof mappa !== "string" || !world.maps.has(mappa)) return;
       try {
         localStorage.setItem(LAST_MAP_KEY, mappa);
       } catch { /* ignorato */ }

@@ -47,8 +47,8 @@ export function SpriteTab() {
     <div className="due-colonne">
       <section className="centro">
         <div className="barra">
-          <input placeholder={`Cerca tra ${ids.length} sprite…`} value={filter} onChange={(event) => setFilter(event.target.value)} />
-          <select value={kind} onChange={(event) => setKind(event.target.value as Kind | "")}>
+          <input type="search" aria-label="Cerca sprite" placeholder={`Cerca tra ${ids.length} sprite…`} value={filter} onChange={(event) => setFilter(event.target.value)} />
+          <select aria-label="Tipo di sprite" value={kind} onChange={(event) => setKind(event.target.value as Kind | "")}>
             <option value="">Tutti i tipi</option>
             {(Object.keys(KIND_LABEL) as Kind[]).map((item) => <option key={item} value={item}>{KIND_LABEL[item]}</option>)}
           </select>
@@ -61,18 +61,19 @@ export function SpriteTab() {
               <h3>{group} <small>({list.length})</small></h3>
               <div className="galleria">
                 {list.map((id) => (
-                  <button key={id} className={`carta ${id === selected ? "attivo" : ""}`} onClick={() => setSelected(id)}>
-                    <SpritePreview sprite={sprites[id]!} maxSize={64} />
-                    <small>{id}</small>
+                  <button key={id} aria-pressed={id === selected} className={`carta carta-sprite ${id === selected ? "attivo" : ""}`} onClick={() => setSelected(id)}>
+                    <span className="sprite-copertina"><SpritePreview sprite={sprites[id]!} maxSize={65} playing={id === selected} /></span>
+                    <strong title={id}>{id}</strong>
+                    <small>{KIND_LABEL[kindOf(sprites[id]!)]}</small>
                   </button>
                 ))}
               </div>
             </section>
           ))}
-          {!shown.length && <Empty>Nessuno sprite corrisponde.</Empty>}
+          {!shown.length && <Empty>{ids.length ? "Nessuno sprite corrisponde alla ricerca." : "Crea uno sprite da un’immagine PNG con il pulsante Nuovo sprite."}</Empty>}
         </div>
       </section>
-      <aside className="dettaglio">
+      <aside className="dettaglio" aria-label="Dettagli sprite">
         {current ? <SpriteEditor key={selected} id={selected} sprite={current} onRenamed={setSelected} onDeleted={() => setSelected("")} /> : <Empty>Scegli uno sprite.</Empty>}
       </aside>
       {creating !== undefined && <NewSpriteDialog initialImage={creating} onClose={() => setCreating(undefined)} onCreated={(id) => {
@@ -122,7 +123,7 @@ function SpriteEditor({ id, sprite, onRenamed, onDeleted }: { id: string; sprite
   return (
     <>
       <div className="pannello">
-        <h3>{id}</h3>
+        <div className="identita-risorsa"><h2>{id}</h2><span>{KIND_LABEL[kind]}</span></div>
         <div className="anteprima-grande">
           {kind === "camminata" ? (
             <div className="direzioni">
@@ -135,11 +136,12 @@ function SpriteEditor({ id, sprite, onRenamed, onDeleted }: { id: string; sprite
             </div>
           ) : <SpritePreview sprite={sprite} scale={4} maxSize={200} playing={walking} />}
         </div>
-        {kind !== "statico" && <button className="piccolo" onClick={() => setWalking(!walking)}>{walking ? "⏸ Ferma" : "▶ Anima"}</button>}
+        {kind !== "statico" && <button className="piccolo" onClick={() => setWalking(!walking)}>{walking ? "⏸ Pausa" : "▶ Riproduci"}</button>}
         {failed && <p className="errore">Immagine non trovata: {sprite.immagine}</p>}
         {warnings.map((warning) => <p key={warning} className="avviso">{warning}</p>)}
       </div>
       <div className="pannello">
+        <h3>Proprietà dello sprite</h3>
         <Field label="ID">
           <span className="riga">
             <input value={name} onChange={(event) => setName(event.target.value)} />

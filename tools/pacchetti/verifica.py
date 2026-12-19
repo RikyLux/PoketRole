@@ -180,6 +180,7 @@ def check(game: Path, data: dict | None = None, strict_maps: set[str] | None = N
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     game = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT_GAME
     problems = check(game)
     if problems:

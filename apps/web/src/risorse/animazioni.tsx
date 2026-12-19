@@ -17,9 +17,9 @@ export function AnimationsTab() {
   }, [focus]);
   return (
     <div className="colonna">
-      <div className="segmenti sotto-schede">
-        <button className={mode === "tile" ? "attivo" : ""} onClick={() => setMode("tile")}>Tile animate (tileset)</button>
-        <button className={mode === "fotogrammi" ? "attivo" : ""} onClick={() => setMode("fotogrammi")}>Animazioni a fotogrammi (gioco.json)</button>
+      <div className="segmenti sotto-schede" role="group" aria-label="Tipo di animazione">
+        <button aria-pressed={mode === "tile"} className={mode === "tile" ? "attivo" : ""} onClick={() => setMode("tile")}>Tile animate</button>
+        <button aria-pressed={mode === "fotogrammi"} className={mode === "fotogrammi" ? "attivo" : ""} onClick={() => setMode("fotogrammi")}>Animazioni a fotogrammi</button>
       </div>
       {mode === "tile" ? <TileAnimations /> : <FrameAnimations />}
     </div>
@@ -53,16 +53,17 @@ function TileAnimations() {
   const animated = (doc.data.tiles ?? []).filter((tile) => tile.animation?.length);
   const frames = base !== undefined ? editor.tile(doc.path, base)?.animation ?? [] : [];
 
-  const addFrame = (id: number) => editor.editTileset(doc.path, () => {
+  const addFrames = (ids: number[]) => editor.editTileset(doc.path, () => {
     const tile = editor.tile(doc.path, base!, true)!;
-    tile.animation = [...(tile.animation ?? []), { tileid: id, duration: tile.animation?.at(-1)?.duration ?? 200 }];
+    const duration = tile.animation?.at(-1)?.duration ?? 200;
+    tile.animation = [...(tile.animation ?? []), ...ids.map((tileid) => ({ tileid, duration }))];
   });
 
   return (
     <div className="tre-colonne">
       <aside className="elenco">
         <div className="barra">
-          <select value={doc.path} onChange={(event) => {
+          <select aria-label="Tileset da animare" value={doc.path} onChange={(event) => {
             setPath(event.target.value);
             setBase(undefined);
             setClickMode("base");
@@ -91,8 +92,8 @@ function TileAnimations() {
       <section className="centro" onWheel={wheel}>
         <div className="barra">
           <div className="segmenti">
-            <button className={clickMode === "base" ? "attivo" : ""} onClick={() => setClickMode("base")}>Clic: scegli la tile base</button>
-            <button className={clickMode === "fotogramma" ? "attivo" : ""} disabled={base === undefined} onClick={() => setClickMode("fotogramma")}>Clic: aggiungi fotogramma</button>
+            <button aria-pressed={clickMode === "base"} className={clickMode === "base" ? "attivo" : ""} onClick={() => setClickMode("base")}>Scegli tile base</button>
+            <button aria-pressed={clickMode === "fotogramma"} className={clickMode === "fotogramma" ? "attivo" : ""} disabled={base === undefined} onClick={() => setClickMode("fotogramma")}>Aggiungi fotogrammi</button>
           </div>
           <span className="spazio" />
           <ZoomControl zoom={zoom} setZoom={setZoom} />
@@ -109,15 +110,15 @@ function TileAnimations() {
                 setBase(ids[0]);
                 setClickMode("fotogramma");
               } else {
-                for (const id of ids) addFrame(id);
+                addFrames(ids);
               }
             }}
           />
         </div>
         <p className="legenda">La tile base (bordo rosso) è quella che si dipinge sulla mappa; i fotogrammi numerati sono le tile che si alternano. Trascinando aggiungi più fotogrammi in ordine di lettura.</p>
       </section>
-      <aside className="dettaglio">
-        {base !== undefined ? <TileAnimationEditor doc={doc} id={base} /> : <Empty>Scegli una tile.</Empty>}
+      <aside className="dettaglio" aria-label="Sequenza della tile">
+        {base !== undefined ? <TileAnimationEditor key={`${doc.path}:${base}`} doc={doc} id={base} /> : <Empty>Scegli una tile base nell’atlante per iniziare.</Empty>}
       </aside>
     </div>
   );
@@ -128,6 +129,7 @@ function TileAnimationEditor({ doc, id }: { doc: TilesetDoc; id: number }) {
   const tile = editor.tile(doc.path, id);
   const frames = tile?.animation ?? [];
   const [all, setAll] = useState(200);
+  const [playing, setPlaying] = useState(true);
   const edit = (change: (list: { tileid: number; duration: number }[]) => { tileid: number; duration: number }[]) => editor.editTileset(doc.path, (data) => {
     const target = editor.tile(doc.path, id, true)!;
     const next = change([...(target.animation ?? [])]);
@@ -140,15 +142,16 @@ function TileAnimationEditor({ doc, id }: { doc: TilesetDoc; id: number }) {
     <div className="pannello">
       <h3>Tile #{id} {getString(tile, "Elemento")}</h3>
       <div className="anteprima-grande">
-        <TileThumb doc={doc} id={id} scale={8} />
+        <TileThumb doc={doc} id={id} scale={8} animate={playing} />
       </div>
+      {frames.length > 1 && <button className="piccolo" onClick={() => setPlaying(!playing)}>{playing ? "⏸ Pausa" : "▶ Riproduci"}</button>}
       <p className="nota">{frames.length ? `${frames.length} fotogrammi, ciclo di ${total} ms (${(1000 * frames.length / Math.max(1, total)).toFixed(1)} fps medi).` : "Nessun fotogramma: clicca le tile nell'atlante per aggiungerle."}</p>
       <ol className="fotogrammi">
         {frames.map((frame, index) => (
           <li key={index}>
             <TileThumb doc={doc} id={frame.tileid} scale={2} animate={false} />
             <span>#{frame.tileid}</span>
-            <NumberInput value={frame.duration} min={10} step={10} width={64} onChange={(duration) => edit((list) => list.map((item, i) => i === index ? { ...item, duration } : item))} />
+            <NumberInput label={`Durata del fotogramma ${index + 1} in millisecondi`} value={frame.duration} min={10} step={10} width={64} onChange={(duration) => edit((list) => list.map((item, i) => i === index ? { ...item, duration } : item))} />
             <small>ms</small>
             <button className="icona" disabled={!index} onClick={() => edit((list) => {
               [list[index - 1], list[index]] = [list[index]!, list[index - 1]!];
@@ -216,14 +219,14 @@ function FrameAnimations() {
     <div className="tre-colonne">
       <aside className="elenco">
         <div className="barra">
-          <input placeholder={`Cerca tra ${ids.length}…`} value={filter} onChange={(event) => setFilter(event.target.value)} />
+          <input type="search" aria-label="Cerca animazioni" placeholder="Cerca animazioni…" value={filter} onChange={(event) => setFilter(event.target.value)} />
           <button className="primario" onClick={() => setCreating("")}>+ Nuova</button>
         </div>
         <ul className="con-anteprima">
           {shown.slice(0, 400).map((id) => (
             <li key={id}>
-              <button className={id === selected ? "attivo" : ""} onClick={() => setSelected(id)}>
-                <AnimationPreview animation={animations[id]!} maxSize={40} />
+              <button aria-pressed={id === selected} className={id === selected ? "attivo" : ""} onClick={() => setSelected(id)}>
+                <AnimationPreview animation={animations[id]!} maxSize={40} playing={id === selected} />
                 <span>
                   <span className="nome">{id}</span>
                   <small>{animations[id]!.fotogrammi?.length ?? "tutti i"} fotogrammi · {animations[id]!.durata} ms</small>
@@ -234,6 +237,7 @@ function FrameAnimations() {
         </ul>
         {shown.length > 400 && <p className="nota">Mostrate le prime 400: affina la ricerca.</p>}
         {!ids.length && <Empty>Nessuna animazione. Creane una da un foglio di fotogrammi, per esempio dagli effetti della Libreria.</Empty>}
+        {ids.length > 0 && !shown.length && <Empty>Nessuna animazione corrisponde alla ricerca.</Empty>}
       </aside>
       {current ? <FrameAnimationEditor key={selected} id={selected} animation={current} onRenamed={setSelected} onDeleted={() => setSelected("")} /> : (
         <section className="centro"><Empty>Scegli un'animazione o creane una nuova.</Empty></section>
@@ -342,7 +346,7 @@ function FrameAnimationEditor({ id, animation, onRenamed, onDeleted }: { id: str
     <>
       <section className="centro" onWheel={wheel}>
         <div className="barra">
-          <strong>{animation.immagine}</strong>
+          <strong>{id}</strong>
           {size && <span className="nota">{size.width}×{size.height} px · {cells.length} celle</span>}
           <span className="spazio" />
           <ZoomControl zoom={zoom} setZoom={setZoom} />
@@ -357,21 +361,48 @@ function FrameAnimationEditor({ id, animation, onRenamed, onDeleted }: { id: str
             }} />
           )}
         </div>
-        <p className="legenda">Clic su una cella per aggiungerla o toglierla dalla sequenza; Maiusc+clic la aggiunge di nuovo (per ripeterla). Senza una sequenza si usano tutte le celle in ordine.</p>
+        <div className="sequenza">
+          <div className="sequenza-testa">
+            <strong>Sequenza</strong>
+            <small>{rects.length} fotogrammi · {durations.reduce((sum, duration) => sum + duration, 0)} ms</small>
+          </div>
+          {size && rects.length > 0 && (
+            <ol className="sequenza-frame" aria-label="Fotogrammi in ordine di riproduzione">
+              {rects.map((rect, index) => {
+                const scale = Math.min(2, 36 / Math.max(rect.w, rect.h));
+                const active = !playing && index === selectedFrame;
+                return (
+                  <li key={index}>
+                    <button className={active ? "attivo" : ""} aria-pressed={active} onClick={() => {
+                      setStep(index);
+                      setPlaying(false);
+                    }} aria-label={`Fotogramma ${index + 1}, ${durations[index]} ms`}>
+                      <span className="sequenza-miniatura scacchi" style={{ width: rect.w * scale, height: rect.h * scale }}>
+                        <img src={url} alt="" draggable={false} width={size.width * scale} height={size.height * scale} style={{ left: -rect.x * scale, top: -rect.y * scale }} />
+                      </span>
+                      <small>{index + 1}</small>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <p className="legenda">Clicca una cella del foglio per aggiungerla o rimuoverla. Usa Maiusc+clic per ripeterla.</p>
+        </div>
       </section>
-      <aside className="dettaglio">
+      <aside className="dettaglio" aria-label="Proprietà dell’animazione">
         <div className="pannello">
           <h3>Anteprima</h3>
           <div className="anteprima-grande">
-            {image && rects.length ? <FramePlayer url={url} rects={rects} durations={durations} scale={4} maxSize={240} playing={playing} loop={animation.ciclo !== false} frame={playing ? undefined : step} /> : <Empty>Nessun fotogramma.</Empty>}
+            {image && rects.length ? <FramePlayer url={url} rects={rects} durations={durations} scale={4} maxSize={240} playing={playing} loop={animation.ciclo !== false} frame={playing ? undefined : selectedFrame} /> : <Empty>Nessun fotogramma.</Empty>}
           </div>
           <div className="riga">
             <button className="piccolo" onClick={() => setPlaying(!playing)}>{playing ? "⏸ Pausa" : "▶ Riproduci"}</button>
             {!playing && rects.length > 0 && (
               <>
-                <button className="icona" onClick={() => setStep((step - 1 + rects.length) % Math.max(1, rects.length))} aria-label="Fotogramma precedente">◀</button>
+                <button className="icona" onClick={() => setStep((selectedFrame - 1 + rects.length) % rects.length)} aria-label="Fotogramma precedente">◀</button>
                 <span>{selectedFrame + 1}/{rects.length}</span>
-                <button className="icona" onClick={() => setStep((step + 1) % Math.max(1, rects.length))} aria-label="Fotogramma successivo">▶</button>
+                <button className="icona" onClick={() => setStep((selectedFrame + 1) % rects.length)} aria-label="Fotogramma successivo">▶</button>
               </>
             )}
           </div>

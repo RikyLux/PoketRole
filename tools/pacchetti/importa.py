@@ -40,7 +40,7 @@ ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 SIZE_SUFFIX = re.compile(r"^(?P<name>.+?)[_@](?P<w>\d+)x(?P<h>\d+)$")
 ITEM_TYPES = {"cura", "sfera", "stato", "chiave", "rianima"}
 GROWTH = {"veloce", "medio-veloce", "medio-lenta", "lenta"}
-BEHAVIORS = {"", "erba-alta", "acqua", "porta", "sporgenza-giu", "sporgenza-sinistra", "sporgenza-destra", "tappeto-uscita"}
+BEHAVIORS = {"", "erba-alta", "acqua", "ponte", "porta", "sporgenza-giu", "sporgenza-sinistra", "sporgenza-destra", "tappeto-uscita"}
 CREATURE_PARTS = {"fronte", "retro", "mappa", "movimento", "impronta"}
 KINDS = ("tileset", "personaggi", "creature", "oggetti", "decorazioni", "effetti", "immagini", "mappe")
 
@@ -114,16 +114,15 @@ def to_rgba(path: Path, manifest: dict) -> Image.Image:
     im = Image.open(path)
     key = manifest.get("trasparenza", "indice0")
     if im.mode == "P" and key == "indice0":
-        alpha = Image.eval(im.copy().convert("L").point(lambda _: 255), lambda v: v)
-        data = list(im.getdata())
-        alpha.putdata([0 if i == 0 else 255 for i in data])
+        mask = Image.new("L", im.size)
+        mask.putdata([0 if i == 0 else 255 for i in im.get_flattened_data()])
         rgba = im.convert("RGBA")
-        rgba.putalpha(Image.composite(rgba.getchannel("A"), alpha, alpha))
+        rgba.putalpha(Image.composite(rgba.getchannel("A"), mask, mask))
         return rgba
     rgba = im.convert("RGBA")
     if isinstance(key, str) and key.startswith("#") and len(key) == 7:
         color = tuple(int(key[i:i + 2], 16) for i in (1, 3, 5))
-        rgba.putdata([(r, g, b, 0) if (r, g, b) == color else (r, g, b, a) for r, g, b, a in rgba.getdata()])
+        rgba.putdata([(r, g, b, 0) if (r, g, b) == color else (r, g, b, a) for r, g, b, a in rgba.get_flattened_data()])
     return rgba
 
 
@@ -157,6 +156,7 @@ class Importer:
         self.new = {k: {} for k in ("sprite", "animazioni", "specie", "oggetti", "sfondi")}
         self.transitions: list[str] = []
         self.maps: list[str] = []
+        self.generated_tsj: set[str] = set()  # tileset/<nome>.tsj creati da png + json
 
     # Percorsi.
     def rel(self, path: Path) -> str:
@@ -254,7 +254,9 @@ class Importer:
                 "tiles": [tiles[k] for k in sorted(tiles)],
                 "properties": [{"name": "pacchetto", "type": "string", "value": self.id}],
             }
+            self.generated_tsj.add(f"tileset/{name}.tsj")
             if not self.dry:
+                (self.out / "tileset").mkdir(parents=True, exist_ok=True)
                 (self.out / "tileset" / f"{name}.tsj").write_text(json.dumps(tsj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             self.report.count("tileset")
             del image_rel
@@ -487,8 +489,9 @@ class Importer:
                 except ValueError:
                     self.report.error(self.rel(path), f"tileset {ref['source']} fuori dal pacchetto")
                     continue
-                if not src.exists():
-                    self.report.error(self.rel(path), f"tileset mancante {ref['source']}")
+                if not src.exists() and inside not in self.generated_tsj:
+                    self.report.error(self.rel(path), f"tileset mancante {ref['source']} "
+                                                      "(serve tileset/<nome>.tsj oppure tileset/<nome>.png)")
                 ref["source"] = os.path.relpath(self.out / inside, self.maps_out).replace(os.sep, "/")
             if not self.dry:
                 self.maps_out.mkdir(parents=True, exist_ok=True)
@@ -526,7 +529,7 @@ def walk_from_strip(im: Image.Image) -> Image.Image:
 def arena_colors(im: Image.Image) -> dict:
     """Colori di riserva dello sfondo di lotta, presi dalle due metà dell'arena."""
     def mean(box):
-        px = [p for p in im.crop(box).getdata() if p[3] > 0] or [(96, 160, 96, 255)]
+        px = [p for p in im.crop(box).get_flattened_data() if p[3] > 0] or [(96, 160, 96, 255)]
         return tuple(sum(c[i] for c in px) // len(px) for i in range(3))
 
     def hexc(rgb, k=1.0):
@@ -599,11 +602,20 @@ def main():
     parser.add_argument("--prova", action="store_true", help="controlla soltanto, senza scrivere")
     parser.add_argument("--rimuovi", metavar="ID", help="toglie un pacchetto importato")
     args = parser.parse_args()
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     game = Path(args.progetto).resolve()
     data_path = game / "gioco.json"
     data = json.loads(data_path.read_text(encoding="utf-8"))
 
     if args.rimuovi:
+        if args.rimuovi == "progetto":
+            sys.exit("Il pacchetto «progetto» contiene quello che crei in PoketRole: non si rimuove da qui.")
+        owned = any(isinstance(v, dict) and v.get("pacchetto") == args.rimuovi
+                    for section in ("sprite", "animazioni", "specie", "oggetti", "sfondi", "mosse")
+                    for v in (data.get(section) or {}).values())
+        if not owned and not (game / "pacchetti" / args.rimuovi).exists() and not (game / "tiled" / args.rimuovi).exists():
+            sys.exit(f"Pacchetto «{args.rimuovi}» non trovato in {game}.")
         print(f"Copia di sicurezza in {backup(game, args.rimuovi)}")
         remove_pack(data, args.rimuovi)
         for folder in (game / "pacchetti" / args.rimuovi, game / "tiled" / args.rimuovi):

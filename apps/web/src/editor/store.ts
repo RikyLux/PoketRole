@@ -11,6 +11,7 @@ import {
   type TiledTileset,
 } from "../shared/tiled.ts";
 import { buildTileset, fetchJson, loadPicture, type Picture, type Tileset } from "../game/world.ts";
+import { catalogScore, generateMap, kindOfElement, readCatalog, type SketchGrid } from "./genera-mappa.ts";
 
 export type Tab = "mappa" | "collisioni" | "eventi" | "intestazione" | "collegamenti" | "incontri" | "tileset";
 export type Tool = "pennello" | "secchiello" | "gomma" | "contagocce";
@@ -398,9 +399,15 @@ export class EditorStore {
     const doc = this.current;
     if (!doc) return;
     this.snapshot();
+    this.selectedEvent = this.createEvent(doc, type, x, y).id;
+    this.touch();
+  }
+
+  /** Crea un evento con le proprietà predefinite del suo tipo (senza annulla né ridisegno). */
+  private createEvent(doc: MapDoc, type: string, x: number, y: number, name?: string) {
     const layer = this.eventLayer(doc, true)!;
     const id = doc.map.nextobjectid++;
-    const object: TiledObject = { id, name: `${type}-${id}`, type, x: 0, y: 0, width: TILE, height: TILE, rotation: 0, visible: true };
+    const object: TiledObject = { id, name: name ?? `${type}-${id}`, type, x: 0, y: 0, width: TILE, height: TILE, rotation: 0, visible: true };
     const sprites = this.spriteTiles(doc);
     const defaultSprite = (wanted: string[]) => sprites.find((sprite) => wanted.some((word) => sprite.label.includes(word))) ?? sprites[0];
     if (type === "npc" || type === "allenatore") {
@@ -442,8 +449,7 @@ export class EditorStore {
     }
     placeObject(object, x, y);
     layer.objects!.push(object);
-    this.selectedEvent = id;
-    this.touch();
+    return object;
   }
 
   moveEvent(object: TiledObject, x: number, y: number) {
@@ -618,6 +624,125 @@ export class EditorStore {
     this.data.mappe.push(path);
     this.gameDirty = true;
     this.changed();
+  }
+
+  // ———————————————————————————————————————————— Mappa dallo schizzo (studio AI)
+
+  /** Il tileset più adatto al generatore: tra quelli della mappa se ce n'è uno, altrimenti tra tutti. */
+  private terrainTileset(doc?: MapDoc) {
+    const best = (paths: string[]) => paths
+      .filter((path) => this.tilesets.get(path)?.data.image)
+      .map((path) => {
+        const catalog = readCatalog(this.tilesets.get(path)!.data);
+        return { path, catalog, score: catalogScore(catalog) };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)[0];
+    return (doc && best(this.tilesetsOf(doc).map((tileset) => tileset.key))) || best([...this.tilesets.keys()]);
+  }
+
+  /** Aggiunge il riferimento al tileset se la mappa non lo usa ancora; restituisce il suo firstgid. */
+  private ensureTileset(doc: MapDoc, path: string) {
+    const existing = doc.map.tilesets.find((item) => item.source && joinPath(doc.path, item.source) === path);
+    if (existing) return existing.firstgid;
+    const next = Math.max(1, ...doc.map.tilesets.map((item) => {
+      const source = item.source ? this.tilesets.get(joinPath(doc.path, item.source))?.data : undefined;
+      return item.firstgid + (source?.tilecount ?? item.tilecount ?? 1);
+    }));
+    const firstgid = Math.ceil(next / 500) * 500 + 1;
+    doc.map.tilesets.push({ firstgid, source: relativePath(doc.path, path) });
+    return firstgid;
+  }
+
+  private addTileLayer(doc: MapDoc, name: string, before?: TiledLayer) {
+    const layer: TiledLayer = {
+      id: doc.map.nextlayerid++, name, type: "tilelayer", x: 0, y: 0, width: doc.map.width, height: doc.map.height,
+      opacity: 1, visible: true, data: new Array(doc.map.width * doc.map.height).fill(0),
+    };
+    const index = before ? doc.map.layers.indexOf(before) : -1;
+    if (index >= 0) doc.map.layers.splice(index, 0, layer);
+    else doc.map.layers.push(layer);
+    return layer;
+  }
+
+  /**
+   * Trasforma lo schizzo in una mappa: nuova (`tiled/<id>.tmj`, aggiunta a gioco.json) o sulla mappa aperta,
+   * dove cambiano solo le celle disegnate. Restituisce l'esito da mostrare all'utente.
+   */
+  generateFromSketch(grid: SketchGrid, target: { mode: "nuova"; id: string; name: string } | { mode: "aperta" }): { ok: boolean; message: string } {
+    const fail = (message: string) => ({ ok: false, message });
+    if (!grid.width || !grid.height) return fail("Il disegno è più piccolo di una cella.");
+    let doc = target.mode === "aperta" ? this.current : undefined;
+    if (target.mode === "aperta" && !doc) return fail("Non c'è nessuna mappa aperta.");
+    const chosen = this.terrainTileset(doc);
+    if (!chosen) return fail("Nessun tileset ha i tile che servono al generatore (Elemento prato-N, fiume-…, sentiero-…, come limelume.tsj).");
+
+    if (target.mode === "nuova") {
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(target.id)) return fail("L'id della mappa può avere solo lettere minuscole, numeri e trattini.");
+      if (grid.width > 256 || grid.height > 256) return fail(`Il disegno vale ${grid.width}×${grid.height} celle: il massimo è 256×256.`);
+      if (this.docById(target.id) || this.docs.has(`tiled/${target.id}.tmj`)) return fail(`Esiste già una mappa «${target.id}».`);
+      // Per gli sprite degli eventi servono i tileset a immagini di una mappa che usa lo stesso tileset.
+      const usesTerrain = (item: MapDoc) => this.tilesetsOf(item).some((tileset) => tileset.key === chosen.path);
+      const model = this.current && usesTerrain(this.current) ? this.current : [...this.docs.values()].find(usesTerrain);
+      const sprites = model ? this.tilesetsOf(model).filter((tileset) => !tileset.image).map((tileset) => tileset.key) : [];
+      this.createMap({
+        id: target.id, name: target.name, width: grid.width, height: grid.height, tilesets: [chosen.path, ...sprites],
+        music: model ? getString(model.map, "musica") : "", background: model ? getString(model.map, "sfondo_lotta", "prato") : "prato",
+      });
+      doc = this.docs.get(`tiled/${target.id}.tmj`);
+      if (!doc) return fail(this.status);
+    } else if (grid.width !== doc!.map.width || grid.height !== doc!.map.height) {
+      return fail(`Il disegno vale ${grid.width}×${grid.height} celle, la mappa ${doc!.map.width}×${doc!.map.height}: usa la griglia da 16×16.`);
+    } else {
+      this.snapshot(doc);
+    }
+    const map = doc!.map;
+    const firstgid = this.ensureTileset(doc!, chosen.path);
+
+    const under = this.tileLayers(doc!).filter((layer) => layerRole(layer) === "sotto");
+    const below = under[0] ?? this.addTileLayer(doc!, "Terreno", this.eventLayer(doc!));
+    const details = under[1] ?? this.addTileLayer(doc!, "Dettagli", doc!.map.layers[doc!.map.layers.indexOf(below) + 1]);
+    const above = this.tileLayers(doc!).find((layer) => layerRole(layer) === "sopra") ?? this.addTileLayer(doc!, "Chiome e tetti", this.collisionLayer(doc!));
+    const collision = this.collisionLayer(doc!, true)!;
+
+    const elementAt = (layer: TiledLayer, index: number) => getString(this.tileData(this.cellOf(doc!, layer.data![index] ?? 0)), "Elemento");
+    const existing = target.mode === "aperta"
+      ? (x: number, y: number) => {
+        const index = y * map.width + x;
+        return kindOfElement(elementAt(details, index).startsWith("ponte") ? "ponte" : elementAt(below, index));
+      }
+      : undefined;
+    const result = generateMap(grid, chosen.catalog, { existing });
+
+    const blocking = this.collisionGid(doc!);
+    const gid = (id: number | null) => (id === null ? 0 : firstgid + id);
+    result.touched.forEach((touched, index) => {
+      if (!touched) return;
+      below.data![index] = gid(result.below[index]!);
+      details.data![index] = gid(result.details[index]!);
+      above.data![index] = gid(result.above[index]!);
+      collision.data![index] = result.collision[index] ? blocking : 0;
+    });
+    const names = new Set(this.objects(doc).map((object) => object.name));
+    let entrance = 1;
+    for (const event of result.events) {
+      let name: string | undefined;
+      if (event.type === "spawn") {
+        while (names.has(`ingresso-${entrance}`)) entrance++;
+        name = `ingresso-${entrance}`;
+        names.add(name);
+      }
+      this.createEvent(doc!, event.type, event.x, event.y, name);
+    }
+    this.touch(doc);
+
+    const { alberi, case: houses, ponti, eventi } = result.counts;
+    const parts = [alberi && `${alberi} alberi`, houses && `${houses} case`, ponti && `${ponti} celle di ponte`, eventi && `${eventi} eventi`].filter(Boolean);
+    const message = `${target.mode === "nuova" ? `Mappa «${doc!.id}» creata` : `Mappa «${doc!.id}» modificata`} dal disegno`
+      + `${parts.length ? `: ${parts.join(", ")}` : ""}. Controlla e salva (Ctrl+S).`
+      + (result.warnings.length ? ` Attenzione: ${result.warnings.join(" ")}` : "");
+    this.say(message);
+    return { ok: true, message };
   }
 
   // ———————————————————————————————————————————— Salvataggio

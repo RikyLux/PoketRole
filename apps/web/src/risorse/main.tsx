@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AiButton, AiStudio, type AiKind } from "../shared/ai-studio.tsx";
 import { loadChiediAI } from "../shared/chiedi-ai.ts";
+import { StudioNav } from "../shared/studio.tsx";
 import { AnimationsTab } from "./animazioni.tsx";
 import { ImagesTab, LibraryTab } from "./immagini.tsx";
 import { SpriteTab } from "./sprite.tsx";
@@ -10,12 +11,12 @@ import { isPng, store, useStore, type Tab } from "./store.ts";
 import { TilesetTab } from "./tileset.tsx";
 import "./risorse.css";
 
-const TABS: { id: Tab; label: string; count: () => number | string }[] = [
-  { id: "tileset", label: "Tileset", count: () => store.tilesets.size },
-  { id: "animazioni", label: "Animazioni", count: () => Object.keys(store.game.animazioni ?? {}).length + [...store.tilesets.values()].reduce((sum, doc) => sum + (doc.data.tiles ?? []).filter((tile) => tile.animation?.length).length, 0) },
-  { id: "sprite", label: "Sprite", count: () => Object.keys(store.game.sprite ?? {}).length },
-  { id: "immagini", label: "Immagini", count: () => store.files.filter(isPng).length },
-  { id: "libreria", label: "Libreria GBA", count: () => store.library ? store.library.files.length : "" },
+const TABS: { id: Tab; label: string; description: string; count: () => number | string }[] = [
+  { id: "tileset", label: "Tileset", description: "Scegli un atlante e modifica le proprietà delle tile.", count: () => store.tilesets.size },
+  { id: "sprite", label: "Sprite", description: "Gestisci le immagini e le pose di personaggi e oggetti.", count: () => Object.keys(store.game.sprite ?? {}).length },
+  { id: "animazioni", label: "Animazioni", description: "Componi le sequenze e controlla i tempi di ogni fotogramma.", count: () => Object.keys(store.game.animazioni ?? {}).length + [...store.tilesets.values()].reduce((sum, doc) => sum + (doc.data.tiles ?? []).filter((tile) => tile.animation?.length).length, 0) },
+  { id: "immagini", label: "Immagini", description: "Sfoglia, importa e organizza i PNG del progetto.", count: () => store.files.filter(isPng).length },
+  { id: "libreria", label: "Libreria GBA", description: "Sfoglia la libreria locale e importa una risorsa nel progetto.", count: () => store.library ? store.library.files.length : "" },
 ];
 
 const AI_APP = "PoketRole · Risorse";
@@ -73,29 +74,45 @@ function App() {
     };
   }, []);
 
-  if (editor.error) return <div className="schermo-errore"><h1>Risorse non disponibili</h1><p>{editor.error}</p></div>;
-  if (!editor.ready) return <div className="schermo-errore"><p>Caricamento del progetto…</p></div>;
+  if (editor.error || !editor.ready) return (
+    <div className="app in-attesa">
+      <StudioNav section="risorse" />
+      <main className="workspace-feedback" role={editor.error ? "alert" : "status"}>
+        <h1>{editor.error ? "Risorse non disponibili" : "Caricamento del progetto…"}</h1>
+        {editor.error && <>
+          <p>{editor.error}</p>
+          <button className="studio-button" onClick={() => location.reload()}>Riprova</button>
+        </>}
+      </main>
+    </div>
+  );
 
+  const active = TABS.find((tab) => tab.id === editor.tab)!;
   return (
     <div className="app">
-      <header className="testata">
-        <h1>PoketRole <span>Risorse</span></h1>
-        <nav className="schede">
+      <StudioNav section="risorse" project={editor.game.nome} />
+      <header className="testata-risorse">
+        <div className="testata">
+          <div>
+            <h1 className="workspace-title">{active.label}</h1>
+            <p className="workspace-subtitle">{active.description}</p>
+          </div>
+          <div className="workspace-actions">
+            <button type="button" className="studio-button icon-only" onClick={() => editor.undo()} aria-label="Annulla" title="Annulla (Ctrl+Z)">↶</button>
+            <button type="button" className="studio-button icon-only" onClick={() => editor.redo()} aria-label="Ripeti" title="Ripeti (Ctrl+Y)">↷</button>
+            <AiButton onClick={() => setAi({ open: true, kind: ai.kind ?? AI_KIND[editor.tab] })} />
+            <button className="studio-button primary" disabled={!editor.dirtyCount || editor.busy} onClick={() => void editor.saveAll()} title="Salva (Ctrl+S)">
+              Salva{editor.dirtyCount ? ` (${editor.dirtyCount})` : ""}
+            </button>
+          </div>
+        </div>
+        <nav className="schede" aria-label="Categorie delle risorse">
           {TABS.map((tab) => (
-            <button key={tab.id} className={editor.tab === tab.id ? "attivo" : ""} onClick={() => editor.setTab(tab.id)}>
-              {tab.label} <small>{tab.count()}</small>
+            <button key={tab.id} aria-pressed={editor.tab === tab.id} className={editor.tab === tab.id ? "attivo" : ""} onClick={() => editor.setTab(tab.id)}>
+              {tab.label} {tab.count() !== "" && <small>{tab.count()}</small>}
             </button>
           ))}
         </nav>
-        <span className="spazio" />
-        <button onClick={() => editor.undo()} title="Annulla (Ctrl+Z)">↶</button>
-        <button onClick={() => editor.redo()} title="Ripeti (Ctrl+Y)">↷</button>
-        <button className={editor.dirtyCount ? "primario" : ""} disabled={!editor.dirtyCount} onClick={() => editor.saveAll()} title="Salva (Ctrl+S)">
-          Salva{editor.dirtyCount ? ` (${editor.dirtyCount})` : ""}
-        </button>
-        <AiButton onClick={() => setAi({ open: true, kind: ai.kind ?? AI_KIND[editor.tab] })} />
-        <a className="bottone" href="./editor.html">Editor mappe</a>
-        <a className="bottone" href="./index.html">Gioca</a>
       </header>
       <main className="corpo">
         {editor.tab === "tileset" && <TilesetTab />}
@@ -105,7 +122,7 @@ function App() {
         {editor.tab === "libreria" && <LibraryTab />}
       </main>
       <footer className="stato">
-        <span>{editor.busy ? "⏳ " : ""}{editor.status}</span>
+        <span role="status">{editor.busy ? "Operazione in corso… " : ""}{editor.status}</span>
         <span className="spazio" />
         <span className="nota">{editor.root}</span>
       </footer>

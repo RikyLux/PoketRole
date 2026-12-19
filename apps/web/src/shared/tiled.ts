@@ -264,7 +264,9 @@ export function tileBehavior(tile: TiledTile | undefined): string {
   const element = getString(tile, "Elemento").toLowerCase();
   if (element.startsWith("erba-alta")) return "erba-alta";
   if (element.startsWith("fiume") || element.startsWith("acqua")) return "acqua";
+  // Un ponte disegnato sopra l'acqua la rende calpestabile: il comportamento del livello più in alto vince.
+  if (element.startsWith("ponte")) return "ponte";
   return "";
 }
 
-export const BEHAVIORS = ["", "erba-alta", "acqua", "porta", "sporgenza-giu", "sporgenza-sinistra", "sporgenza-destra", "tappeto-uscita"] as const;
+export const BEHAVIORS = ["", "erba-alta", "acqua", "ponte", "porta", "sporgenza-giu", "sporgenza-sinistra", "sporgenza-destra", "tappeto-uscita"] as const;

@@ -231,15 +231,15 @@ export function TilesetTab() {
   const shown = docs.filter((item) => item.path.toLowerCase().includes(filter.toLowerCase()) || item.data.name.toLowerCase().includes(filter.toLowerCase()));
   return (
     <div className="tre-colonne">
-      <aside className="elenco">
+      <aside className="elenco" aria-label="Elenco tileset">
         <div className="barra">
-          <input placeholder="Cerca tileset…" value={filter} onChange={(event) => setFilter(event.target.value)} />
-          <button className="primario" onClick={() => setCreating("")}>+ Nuovo</button>
+          <input type="search" aria-label="Cerca tileset" placeholder="Cerca tileset…" value={filter} onChange={(event) => setFilter(event.target.value)} />
+          <button className="primario" onClick={() => setCreating("")}>+ Nuovo tileset</button>
         </div>
         <ul>
           {shown.map((item) => (
             <li key={item.path}>
-              <button className={item === doc ? "attivo" : ""} onClick={() => {
+              <button aria-pressed={item === doc} className={item === doc ? "attivo" : ""} onClick={() => {
                 setPath(item.path);
                 setSelected([]);
               }}>
@@ -250,6 +250,7 @@ export function TilesetTab() {
           ))}
         </ul>
         {!docs.length && <Empty>Nessun tileset .tsj nel progetto.</Empty>}
+        {docs.length > 0 && !shown.length && <Empty>Nessun tileset corrisponde alla ricerca.</Empty>}
       </aside>
       <section className="centro" onWheel={wheel}>
         {doc ? (
@@ -286,7 +287,7 @@ export function TilesetTab() {
           </>
         ) : <Empty>Crea un tileset per iniziare.</Empty>}
       </section>
-      <aside className="dettaglio">
+      <aside className="dettaglio" aria-label="Proprietà del tileset">
         {doc && selected.length > 0 && <TileProperties doc={doc} ids={selected} />}
         {doc && <TilesetProperties doc={doc} onDeleted={() => setPath("")} />}
       </aside>

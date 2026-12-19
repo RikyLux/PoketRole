@@ -154,6 +154,19 @@
 .ais-legenda li { display: flex; align-items: center; gap: 6px; }
 .ais-legenda i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #0006; }
 .ais-nota { margin: 0; font-size: 12px; color: var(--ais-tenue); }
+.ais-genera {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--ais-bordo);
+  border-radius: 4px;
+}
+.ais-genera legend { padding: 0 4px; font-weight: 600; }
+.ais-genera label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ais-genera input { flex: 1 1 14ch; min-width: 14ch; }
+.ais-genera button { align-self: flex-start; border-color: var(--ais-accento); }
 .ais-messaggio { margin: 0; padding: 6px 8px; border-radius: 4px; background: #262c37; font-size: 12.5px; }
 .ais-azioni { display: flex; justify-content: flex-end; gap: 8px; }
 .ais-azioni .primario { border-color: var(--ais-accento); background: var(--ais-accento); color: #160f2e; font-weight: 600; }

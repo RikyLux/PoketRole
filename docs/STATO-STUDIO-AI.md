@@ -29,6 +29,21 @@ Le modifiche funzionano anche con le app che lo usavano già. Le copie di sicure
 - `motori.mjs` e `server.mjs`: le immagini allegate arrivano a ChatGPT con `codex -i`. Claude le apre dal percorso.
 - `README.md`: documenta la nuova API.
 
+## Generatore di mappe (aggiunto il 19/12/2026)
+
+| Cosa | File |
+| --- | --- |
+| Tavolozza con un tipo per colore, condivisa da studio e generatore. Alberi ed erba alta ora hanno colori diversi | `apps/web/src/shared/schizzo.ts` (nuovo) |
+| Lettura dello schizzo cella per cella, catalogo dei tile dall'`Elemento`, raccordi di fiumi e sentieri, alberi, case, ponti, staccionate, collisioni ed eventi | `apps/web/src/editor/genera-mappa.ts` (nuovo) |
+| `generateFromSketch`: mappa nuova (`tiled/<id>.tmj` più la voce in `gioco.json`) o modifica della mappa aperta con annulla | `apps/web/src/editor/store.ts` |
+| Riquadro «Genera subito dal disegno» nello studio, mostrato solo nell'editor | `apps/web/src/shared/ai-studio.tsx`, `ai-studio.css`, `apps/web/src/editor/App.tsx` |
+| Comportamento `ponte`, dedotto da `Elemento` `ponte-…`: prima il ponte del borgo sopra il fiume non era calpestabile | `apps/web/src/shared/tiled.ts`, `tools/pacchetti/importa.py` |
+| Test con il vero `limelume.tsj` | `tests/tasks/genera-mappa.test.ts` (nuovo) |
+
+Limiti noti: il tileset limelume non ha i tile per la riva nord e sud di uno specchio d'acqua né per l'interno di un sentiero largo 3 celle o più, quindi lì il generatore usa il tile più simile. Le case non ricevono un warp, perché la destinazione non si sa: si aggiunge nell'editor o con la chat.
+
+Verifiche: `npm run typecheck` passa e `npm test` dà 15 test su 15. Con Chrome sul server di sviluppo sono state provate una mappa nuova (bosco, casa, fiume con ponte, sentiero, erba alta e personaggio) e una modifica di borgo-limelume. Non è stato salvato niente.
+
 ## Verifiche fatte
 
 - `npm run typecheck`: passa. `npm test`: 10 test su 10 passano.

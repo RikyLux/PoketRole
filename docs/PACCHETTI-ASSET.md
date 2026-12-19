@@ -89,7 +89,7 @@ La grafica deve essere a risoluzione nativa (1×), senza antialiasing né ridime
 }
 ```
 
-I comportamenti sono `erba-alta`, `acqua`, `porta`, `sporgenza-giu`, `sporgenza-sinistra`, `sporgenza-destra` e `tappeto-uscita`. Al posto del `.json` puoi fornire un `.tsj` di Tiled già pronto.
+I comportamenti sono `erba-alta`, `acqua`, `ponte` (rende calpestabile l'acqua sotto), `porta`, `sporgenza-giu`, `sporgenza-sinistra`, `sporgenza-destra` e `tappeto-uscita`. Al posto del `.json` puoi fornire un `.tsj` di Tiled già pronto.
 
 ### Mappe (`mappe/*.tmj`)
 
@@ -120,18 +120,16 @@ python tools/gba-assets/mondo.py                           # rigenera pacchetti/
 
 Se un pacchetto non segue questa struttura, come gba-source, mandalo così com'è con un `LEGGIMI.md` che spiega i fogli. In quel caso si scrive un convertitore apposito, come `tools/gba-assets/mondo.py`.
 
-## Stato dei lavori (19/12/2026, 22:20)
+## Stato dei lavori (19/12/2026, 22:45)
 
 Fatto:
 - Riorganizzazione eseguita con `tools/pacchetti/riorganizza.py`, dopo una copia di sicurezza in `local-data/backup/borgo-limelume-prima-dei-pacchetti.tgz`. `sprites/` e `tiled/*.tsj` sono passati in `pacchetti/limelume/`. `gba/`, `tiled/gba/` e `sprites/gba-source/` sono diventati `pacchetti/arcipelago/` e `tiled/arcipelago/`.
-- `mondo.py` scrive nella nuova struttura e marca le voci con `"pacchetto": "arcipelago"`. Toglie anche le copie che nessun file cita (627 file).
-- `verifica.py` è nuovo: sul progetto riporta 0 problemi. Anche `npm run typecheck` passa.
-- In `shared/data.ts` c'è il campo `pacchetto?`. Le cartelle predefinite della pagina Risorse puntano a `pacchetti/progetto/...` e gli sprite si raggruppano per pacchetto.
-- `importa.py` è scritto. La prova con un pacchetto di test (in `…/scratchpad/pacchetto-prova`) riconosce tutti i tipi.
+- `mondo.py` scrive nella nuova struttura e marca le voci con `"pacchetto": "arcipelago"`.
+- `verifica.py` riporta 0 problemi. Passano anche `npm run typecheck`, `npm test` e `npm run build`.
+- `importa.py` accetta le mappe che citano un tileset `png + json`. Su una copia del progetto sono stati provati l'importazione, la reimportazione (dà un `gioco.json` identico) e `--rimuovi`, che riporta `gioco.json` uguale all'originale. `--rimuovi` rifiuta un id inesistente e l'id `progetto`.
+- Prova nel browser con il progetto reale: tutte le 87 mappe si aprono senza errori né file mancanti, e lo stesso vale per le lotte con creature di arcipelago e limelume.
+- `assets/borgo-limelume/README.md`, `docs/GUIDA-AI.md` e il README principale usano i nuovi percorsi.
 
 Da fare:
-1. **importa.py.** Le mappe del pacchetto che citano un tileset `.tsj` generato da `png + json` vengono segnalate come «tileset mancante». Bisogna considerare valido un `.tsj` quando esiste `tileset/<id>.png`. Poi va completata la prova vera, senza `--prova`, su una copia del progetto, e va provato `--rimuovi`.
-2. **importa.py.** In `arena_colors` va usato `get_flattened_data` al posto di `getdata`, che è deprecato.
-3. Vanno eseguiti `npm run build` e una prova nel browser (borgo-limelume, una mappa dell'arcipelago, una lotta) dopo lo spostamento dei file.
-4. Vanno aggiornati `assets/borgo-limelume/README.md`, che cita ancora `sprites/` e `tiled/limelume.tsj`, e il README principale, con un rimando a questo documento.
-5. Facoltativo: usare in `mondo.py` le scene e l'interfaccia rimaste fuori. Oggi il gioco usa l'84% di gba-source; restano fuori circa 350 scene e 230 elementi di interfaccia. L'idea era un cannocchiale in ogni zona esterna, una sala proiezioni e un archivio con terminali.
+1. `npm run test:e2e` fallisce, ma non per i pacchetti. Il test crea un progetto Porymap senza `gioco.json` e `apps/web/play.ts` lo rifiuta. Bisogna aggiornare `tests/support/porymap-project.ts` al formato `gioco.json`.
+2. Facoltativo: usare in `mondo.py` le scene e l'interfaccia rimaste fuori. Oggi il gioco usa l'84% di gba-source; restano fuori circa 350 scene e 230 elementi di interfaccia. L'idea era un cannocchiale in ogni zona esterna, una sala proiezioni e un archivio con terminali.

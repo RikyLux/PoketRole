@@ -39,8 +39,19 @@ L'editor, la pagina Risorse e il gioco si collegano a **Chiedi all'AI**, lo stru
 - **✦ AI** nella barra dell'editor e delle Risorse apre lo studio. Scegli cosa creare (mappa, eventi, sprite, animazione, tile), descrivilo e disegnalo. Puoi disegnare sopra la mappa aperta o su un'immagine incollata con Ctrl+V. **Apri la chat** salva il disegno in `local-data/schizzi-ai/` e apre la chat già compilata. Lì scegli il motore e premi Invio. **Copia** mette la richiesta negli appunti, per incollarla in un'altra sessione.
 - Con il **tasto destro** su qualsiasi elemento compare «Chiedi all'AI», con l'elemento come contesto. Maiusc + tasto destro mostra il menu del browser.
 - L'AI scrive i file del progetto seguendo [la guida per l'AI](docs/GUIDA-AI.md). Al termine ricarica la pagina (F5) per vedere il risultato.
+- **Genera mappa**, nella scheda Mappa dello studio, trasforma subito il disegno in tile, senza chat e anche senza Chiedi all'AI. Ogni cella della griglia prende il colore più presente: prato, alberi, erba alta, acqua, sentiero, rocce, case e legno (staccionate, o ponti se attraversa l'acqua), con rive e bordi raccordati. Giallo diventa un personaggio, rosa un punto d'arrivo. Con lo sfondo bianco crea `tiled/<id>.tmj` e la aggiunge al gioco. Con la mappa aperta come sfondo cambia solo le celle disegnate, e Ctrl+Z nell'editor annulla. Poi controlla e salva.
 
 Funziona con `npm.cmd run dev` (editor su `http://127.0.0.1:5180/editor.html`) e con `npm.cmd run play`. `CHIEDI_AI=0` lo disattiva, `CHIEDI_AI_PORT` cambia la porta (predefinita 5199).
+
+## Grafica e pacchetti di asset
+
+La grafica di un progetto è divisa in pacchetti dentro `pacchetti/<nome>/`, con una cartella per tipo: tileset, personaggi, creature, oggetti, decorazioni, effetti e immagini. Il borgo dimostrativo ha due pacchetti: `limelume`, disegnato a mano, e `arcipelago`, generato da `gba-source`. [Come preparare e importare un pacchetto](docs/PACCHETTI-ASSET.md)
+
+```powershell
+python tools/pacchetti/importa.py <cartella|zip> --prova   # controlla un pacchetto senza scrivere
+python tools/pacchetti/importa.py <cartella|zip>           # lo importa in assets/borgo-limelume
+python tools/pacchetti/verifica.py                         # cerca immagini, tileset e collegamenti mancanti
+```
 
 ## Verifiche
 

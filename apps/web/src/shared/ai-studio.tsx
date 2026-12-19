@@ -6,6 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { aiInfo, aiState, askAI, retryChiediAI, saveSketch, subscribeAI } from "./chiedi-ai.ts";
+import { PALETTE } from "./schizzo.ts";
 import "./ai-studio.css";
 
 export type AiKind = "mappa" | "eventi" | "sprite" | "animazione" | "tile" | "altro";
@@ -43,21 +44,6 @@ const KINDS: Record<AiKind, KindInfo> = {
 };
 const KIND_ORDER: AiKind[] = ["mappa", "eventi", "sprite", "animazione", "tile", "altro"];
 
-/** Colori con un significato: l'AI riceve la legenda di quelli usati negli schizzi di mappe ed eventi. */
-const PALETTE: { color: string; meaning: string }[] = [
-  { color: "#58b048", meaning: "prato" },
-  { color: "#1f6b2e", meaning: "alberi / erba alta" },
-  { color: "#4a90e0", meaning: "acqua" },
-  { color: "#d8c090", meaning: "sentiero / sabbia" },
-  { color: "#8a8a8a", meaning: "rocce, muri, ostacoli" },
-  { color: "#c0503a", meaning: "edifici / tetti" },
-  { color: "#8b5a2b", meaning: "legno, recinti, ponti" },
-  { color: "#ffd030", meaning: "personaggi ed eventi" },
-  { color: "#ff40c0", meaning: "porte, passaggi, uscite" },
-  { color: "#a060e0", meaning: "note e frecce" },
-  { color: "#000000", meaning: "contorni" },
-  { color: "#ffffff", meaning: "" },
-];
 const MEANING = new Map(PALETTE.map((entry) => [entry.color, entry.meaning]));
 
 type Tool = "matita" | "gomma" | "linea" | "rettangolo" | "pieno" | "secchiello" | "testo";
@@ -129,7 +115,14 @@ function floodFill(context: CanvasRenderingContext2D, start: Point, color: strin
 
 const slug = (text: string) => text.split(/\s+/).slice(0, 5).join(" ");
 
-export function AiStudio({ open, app, kind: initialKind = "mappa", backgrounds = [], context, beforeSend, onClose }: {
+/** Richiesta al generatore di mappe della pagina: i pixel da leggere e dove mettere il risultato. */
+export type MapGenerationRequest = { pixels: ImageData; cell: [number, number]; target: "nuova" | "aperta"; id: string; name: string };
+
+const mapId = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-").slice(0, 4).join("-");
+const mapName = (id: string) => id.split("-").filter(Boolean).map((word) => word[0]!.toUpperCase() + word.slice(1)).join(" ");
+
+export function AiStudio({ open, app, kind: initialKind = "mappa", backgrounds = [], context, beforeSend, onGenerateMap, onClose }: {
   open: boolean;
   /** Nome della pagina per Chiedi-AI (es. «PoketRole · Editor»). */
   app: string;
@@ -139,6 +132,8 @@ export function AiStudio({ open, app, kind: initialKind = "mappa", backgrounds =
   context: () => string;
   /** Prima di inviare (per esempio: salvare le modifiche, perché l'AI legge e scrive i file sul disco). */
   beforeSend?: () => Promise<boolean>;
+  /** Se la pagina lo offre, «Genera mappa» trasforma subito il disegno in tile, senza chat. */
+  onGenerateMap?: (request: MapGenerationRequest) => { ok: boolean; message: string };
   onClose: () => void;
 }) {
   const ai = useAiState();
@@ -160,6 +155,7 @@ export function AiStudio({ open, app, kind: initialKind = "mappa", backgrounds =
   const [message, setMessage] = useState("");
   const [drawn, setDrawn] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [newMapId, setNewMapId] = useState("");
 
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -530,6 +526,42 @@ export function AiStudio({ open, app, kind: initialKind = "mappa", backgrounds =
     }
   }
 
+  /** Con la mappa aperta come sfondo si modifica quella; altrimenti si crea una mappa nuova. */
+  const mapTarget = chosen ? "aperta" : "nuova";
+  const suggestedId = mapId(text) || "nuova-mappa";
+
+  async function generateMap() {
+    if (!onGenerateMap || busy) return;
+    if (mapTarget === "aperta" && !drawn) {
+      setMessage("Disegna sopra la mappa le zone da cambiare: le celle non disegnate restano come sono.");
+      return;
+    }
+    if (mapTarget === "nuova" && !drawn && background !== "immagine") {
+      setMessage("Disegna prima la mappa con i colori della legenda (o incolla un disegno con Ctrl+V).");
+      return;
+    }
+    if (mapTarget === "aperta" && (cell[0] !== 16 || cell[1] !== 16)) {
+      setMessage("Sulla mappa aperta la griglia deve essere 16×16: ogni cella della griglia è una cella della mappa.");
+      return;
+    }
+    const id = (newMapId || suggestedId).trim();
+    // Sulla mappa conta solo quello che hai disegnato; un'immagine incollata invece è il disegno stesso.
+    const source = background === "immagine" ? exportCanvas() : drawCanvas.current!;
+    const pixels = source.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, width, height);
+    const result = onGenerateMap({ pixels, cell, target: mapTarget, id, name: mapName(id) });
+    setMessage(result.message);
+    if (!result.ok) return;
+    if (mapTarget === "aperta") {
+      // Il disegno ora è nella mappa: lo tolgo (Ctrl+Z lo riporta) e aggiorno lo sfondo.
+      remember();
+      drawContext().clearRect(0, 0, width, height);
+      setDrawn(false);
+      const updated = chosen?.draw();
+      if (updated) setFromPage(updated);
+    }
+    onClose();
+  }
+
   const cssSize = { width: Math.round(width * zoom), height: Math.round(height * zoom) };
   return (
     <div className="ais-velo" hidden={!open} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -643,6 +675,23 @@ export function AiStudio({ open, app, kind: initialKind = "mappa", backgrounds =
                   ))}
                 </ul>
               </details>
+            )}
+            {kind === "mappa" && onGenerateMap && (
+              <fieldset className="ais-genera">
+                <legend>Genera subito dal disegno</legend>
+                {mapTarget === "aperta" ? (
+                  <p className="ais-nota">Le celle che hai disegnato sulla mappa aperta diventano tile; le altre restano come sono. Si annulla con Ctrl+Z nell'editor.</p>
+                ) : (
+                  <label>Nuova mappa
+                    <input value={newMapId} placeholder={suggestedId} onChange={(event) => setNewMapId(event.target.value)} title="id della mappa: tiled/<id>.tmj" />
+                    <span className="ais-nota">{Math.floor(width / cell[0])}×{Math.floor(height / cell[1])} celle</span>
+                  </label>
+                )}
+                <p className="ais-nota">Ogni cella della griglia prende il colore più presente: prato, alberi, erba alta, acqua, sentiero, rocce, case, recinti e ponti, con rive e bordi raccordati. Giallo = personaggio, rosa = punto d'arrivo.</p>
+                <button type="button" onClick={() => void generateMap()} disabled={busy}>
+                  {mapTarget === "aperta" ? "Applica alla mappa" : "Genera mappa"}
+                </button>
+              </fieldset>
             )}
             <label><input type="checkbox" checked={attach} onChange={(event) => setAttach(event.target.checked)} /> Allega il disegno {drawn || background !== "vuoto" ? "" : "(vuoto)"}</label>
             <label><input type="checkbox" checked={newChat} onChange={(event) => setNewChat(event.target.checked)} /> Nuova chat</label>

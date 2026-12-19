@@ -14,13 +14,15 @@ Questa guida è per Claude e ChatGPT quando lavorano da **Chiedi all'AI** (pulsa
 | Cosa | Dove |
 | --- | --- |
 | Database del gioco: mappe, sprite, animazioni, specie, mosse, oggetti, partenza | `gioco.json` (tipi in `apps/web/src/shared/data.ts`) |
-| Mappe | `tiled/*.tmj` e `tiled/gba/*.tmj`, formato JSON di Tiled (`apps/web/src/shared/tiled.ts`) |
-| Tileset | `tiled/*.tsj`: atlanti come `limelume.tsj` e `interni.tsj`, `sprite.tsj` con un'immagine per tile |
-| Sprite e immagini | `sprites/…`, `gba/personaggi/…`, `gba/effetti/…` |
+| Mappe | `tiled/*.tmj` e `tiled/arcipelago/*.tmj`, formato JSON di Tiled (`apps/web/src/shared/tiled.ts`) |
+| Tileset | `pacchetti/<pacchetto>/tileset/*.tsj`: atlanti come `pacchetti/limelume/tileset/limelume.tsj` e `interni.tsj`, `sprite.tsj` con un'immagine per tile |
+| Sprite e immagini | `pacchetti/<pacchetto>/personaggi/…`, `creature/…`, `oggetti/…`, `effetti/…`, `immagini/…` |
+
+La grafica è divisa in pacchetti (`docs/PACCHETTI-ASSET.md`). `pacchetti/limelume/` è la grafica originale del borgo. `pacchetti/arcipelago/` è generato da `tools/gba-assets/mondo.py`: non modificarlo a mano. I file nuovi vanno in `pacchetti/progetto/<tipo>/`, la cartella che usa anche la pagina Risorse.
 
 ## Mappe (`.tmj`)
 
-- La mappa è nel formato JSON di Tiled, ortogonale, con `tilewidth` e `tileheight` a 16. In `tilesets` ci sono i riferimenti `{ "firstgid", "source": "limelume.tsj" }`. Una cella vale `firstgid + id locale` del tile, 0 se è vuota. I bit alti sono i flip di Tiled.
+- La mappa è nel formato JSON di Tiled, ortogonale, con `tilewidth` e `tileheight` a 16. In `tilesets` ci sono i riferimenti `{ "firstgid", "source": "../pacchetti/limelume/tileset/limelume.tsj" }`, relativi alla cartella della mappa. Una cella vale `firstgid + id locale` del tile, 0 se è vuota. I bit alti sono i flip di Tiled.
 - **Livelli.** Il ruolo di un livello si legge dalla proprietà `ruolo` (`sotto`, `sopra`, `collisioni`) o dal nome. `Terreno` e `Dettagli` vanno sotto i personaggi. `Chiome e tetti` va sopra. Nel livello `Collisioni`, nascosto, ogni cella diversa da 0 blocca il passaggio. Gli eventi stanno in un `objectgroup` (`Personaggi ed eventi`). Copia la struttura da una mappa simile, per esempio `tiled/borgo-limelume.tmj` per l'esterno e `tiled/casa-riva.tmj` per un interno.
 - **Proprietà della mappa:**
   - `nome`, `musica`, `mostra_nome` (bool) e `sfondo_lotta`, che è una chiave di `gioco.json` → `sfondi`.
@@ -29,6 +31,8 @@ Questa guida è per Claude e ChatGPT quando lavorano da **Chiedi all'AI** (pulsa
   - `bordo`: `"x,y,w,h"`, il riquadro ripetuto fuori dalla mappa.
 - **Tile.** Nei `.tsj` i tile hanno le proprietà `Elemento`, che descrive cosa sono (`prato-1`, `fiume-…`), e `comportamento` (`erba-alta`, `acqua`, `porta`, `sporgenza-giu|sinistra|destra`, `tappeto-uscita`). Le animazioni dei tile stanno in `tiles[].animation = [{ "tileid", "duration" }]`. Scegli i tile leggendo `Elemento` e confrontando le mappe esistenti.
 - **Nuova mappa.** Crea `tiled/<id>.tmj`, con l'id in minuscolo e trattini, e aggiungi il percorso in `gioco.json` → `mappe`. Aggiorna `nextlayerid` e `nextobjectid`. Collegala con warp o connessioni.
+- **Generatore dello studio.** Lo studio ha anche **Genera mappa**, che trasforma il disegno in tile senza chat (`apps/web/src/editor/genera-mappa.ts`). Riconosce i tile dall'`Elemento`: `prato-N`, `erba-alta-N`, `fiume-<direzioni>` e `sentiero-<direzioni>` per i raccordi (le direzioni sono i lati in cui il terreno continua), `albero-<tipo>-<colonna>-<riga>`, `casa-<nome>-<colonna>-<riga>`, `ponte-<colonna>-<riga>` e `staccionata-start|middle|end`. Se l'utente ti chiede di rifinire una mappa generata, non ripartire da zero: aggiungi warp alle porte delle case, cartelli, incontri, connessioni e i dettagli che il generatore non fa (fiori, rialzi, bordo).
+- **Ponti.** Un tile con `Elemento` `ponte-…` sopra l'acqua ha il comportamento `ponte` e rende la cella calpestabile.
 
 ## Eventi (oggetti del livello eventi)
 
@@ -70,19 +74,19 @@ Ogni oggetto ha `id` (da `nextobjectid`, poi incrementa), `name`, `type`, `x`, `
 
 ## Sprite
 
-- **Registrazione.** Ogni sprite va in `gioco.json` → `sprite`: `"id": { "immagine": "sprites/personaggi/id.png", "larghezza": 16, "altezza": 24, "camminata": true }`.
+- **Registrazione.** Ogni sprite va in `gioco.json` → `sprite`: `"id": { "immagine": "pacchetti/progetto/personaggi/id.png", "larghezza": 16, "altezza": 24, "camminata": true }`.
 - **Personaggi.** Il foglio da camminata misura 3 × 4 celle da 16 × 24 (48 × 96 px). Le colonne sono: fermo, passo 1, passo 2. Le righe, dall'alto, sono: giù, sinistra, destra, su. Lo sfondo è trasparente.
 - **Sprite animati.** Si dichiarano con `fotogrammi` (striscia orizzontale, o verticale con `verticale: true`) e `durata` in ms.
-- **Sprite sulla mappa.** Perché lo sprite compaia nell'editor, aggiungi a `tiled/sprite.tsj` un tile con `image` (la posa ferma, per esempio `../sprites/personaggi/id-fermo.png`), `imagewidth`, `imageheight` e la proprietà `ID` uguale all'id. Aggiorna `tilecount`. L'evento usa `gid = firstgid di sprite.tsj nella mappa + id del tile`.
+- **Sprite sulla mappa.** Perché lo sprite compaia nell'editor, aggiungi a `pacchetti/limelume/tileset/sprite.tsj` un tile con `image` (la posa ferma, per esempio `../../progetto/personaggi/id-fermo.png`), `imagewidth`, `imageheight` e la proprietà `ID` uguale all'id. Aggiorna `tilecount`. L'evento usa `gid = firstgid di sprite.tsj nella mappa + id del tile`.
 - **Creature.** Le specie usano `fronte` e `retro` (48 × 48 o 64 × 64) e `mappa` (16 × 16) in `gioco.json` → `specie`.
 
 ## Animazioni
 
-- **Effetti a fotogrammi.** Vanno in `gioco.json` → `animazioni`: `"id": { "immagine": "gba/effetti/…png", "larghezza": 32, "altezza": 32, "durata": 80, "ciclo": false, "fotogrammi": [0,1,2], "durate": [80,80,120] }`. Le celle si leggono da sinistra a destra e dall'alto in basso; `fotogrammi` e `durate` sono facoltativi. Una mossa la usa con `mosse.<id>.animazione`.
+- **Effetti a fotogrammi.** Vanno in `gioco.json` → `animazioni`: `"id": { "immagine": "pacchetti/progetto/effetti/…png", "larghezza": 32, "altezza": 32, "durata": 80, "ciclo": false, "fotogrammi": [0,1,2], "durate": [80,80,120] }`. Le celle si leggono da sinistra a destra e dall'alto in basso; `fotogrammi` e `durate` sono facoltativi. Una mossa la usa con `mosse.<id>.animazione`.
 - **Tile animate** (acqua, fiori…): metti i fotogrammi nell'atlante del tileset e aggiungi `animation` al tile base nel `.tsj`.
 
 ## Verifica
 
-1. Ogni JSON e `.tmj` modificato si deve rileggere senza errori, e ogni id citato deve esistere: mappe, spawn, sprite, specie, oggetti.
+1. Ogni JSON e `.tmj` modificato si deve rileggere senza errori, e ogni id citato deve esistere: mappe, spawn, sprite, specie, oggetti. `python tools/pacchetti/verifica.py` segnala immagini, tileset e collegamenti mancanti.
 2. Esegui `npm run typecheck` e `npm test` se hai toccato il codice. Per i soli dati basta controllare il JSON.
 3. Riassumi all'utente quali file hai creato o modificato e cosa deve guardare dopo aver ricaricato: mappa, cella, evento.

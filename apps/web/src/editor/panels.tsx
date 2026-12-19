@@ -148,40 +148,49 @@ export function MapList() {
   const [filter, setFilter] = useState("");
   const docs = [...editor.docs.values()];
   const inGame = editor.data.mappe.map((path) => editor.docs.get(path)).filter(Boolean) as MapDoc[];
-  const others = docs.filter((doc) => !editor.data.mappe.includes(doc.path));
-  const match = (doc: MapDoc) => !filter || `${doc.id} ${getString(doc.map, "nome")}`.toLowerCase().includes(filter.toLowerCase());
+  const query = filter.trim().toLocaleLowerCase("it");
+  const match = (doc: MapDoc) => `${doc.id} ${getString(doc.map, "nome")}`.toLocaleLowerCase("it").includes(query);
+  const visible = inGame.filter(match);
+  const others = docs.filter((doc) => !editor.data.mappe.includes(doc.path) && match(doc));
   const item = (doc: MapDoc, extra?: ReactNode) => (
-    <li key={doc.path} className={doc === editor.current ? "attiva" : ""} onClick={() => editor.open(doc.path)} title={doc.path}>
-      <span className="nome">{getString(doc.map, "nome") || doc.id}</span>
-      <span className="id">{doc.id} · {doc.map.width}×{doc.map.height}</span>
-      {doc.dirty && <span className="modificata" title="Modifiche non salvate">●</span>}
-      {editor.data.inizio?.mappa === doc.id && <span className="inizio" title="Il gioco inizia qui">★</span>}
+    <li key={doc.path}>
+      <button className="mappa-link" aria-current={doc === editor.current ? "true" : undefined} onClick={() => editor.open(doc.path)} title={doc.path}>
+        <span className="mappa-link-icona" aria-hidden="true">▦</span>
+        <span className="mappa-link-testo">
+          <strong className="nome">{getString(doc.map, "nome") || doc.id}</strong>
+          <span className="id">{doc.map.width} × {doc.map.height} celle</span>
+        </span>
+        {doc.dirty && <span className="modificata" title="Modifiche non salvate">●</span>}
+        {editor.data.inizio?.mappa === doc.id && <span className="inizio" title="Il gioco inizia qui">★</span>}
+      </button>
       {extra}
     </li>
   );
   return (
     <div className="elenco-mappe">
-      <div className="titolo-sezione">Mappe</div>
-      <input className="filtro" placeholder="Cerca…" value={filter} onChange={(event) => setFilter(event.target.value)} />
-      <ul>{inGame.filter(match).map((doc) => item(doc))}</ul>
-      {others.length > 0 && (
-        <>
-          <div className="titolo-sezione piccolo">Non usate nel gioco</div>
-          <ul>
-            {others.filter(match).map((doc) => item(doc, (
+      <div className="mappe-comandi">
+        <h2 className="pannello-titolo">Mappe <span>{docs.length}</span></h2>
+        <input className="filtro" type="search" aria-label="Cerca mappe" placeholder="Cerca una mappa…" value={filter} onChange={(event) => setFilter(event.target.value)} />
+        <button className="pieno" onClick={() => { editor.newMapOpen = true; editor.changed(); }}>+ Nuova mappa</button>
+      </div>
+      <div className="mappe-risultati">
+        <ul>{visible.map((doc) => item(doc))}</ul>
+        {others.length > 0 && (
+          <>
+            <div className="titolo-sezione piccolo">Fuori dal gioco</div>
+            <ul>
+              {others.map((doc) => item(doc, (
               <button
                 className="piccolo"
-                title="Aggiungi a gioco.json"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  editor.addToGame(doc.path);
-                }}
-              >+ gioco</button>
-            )))}
-          </ul>
-        </>
-      )}
-      <button className="pieno" onClick={() => { editor.newMapOpen = true; editor.changed(); }}>+ Nuova mappa</button>
+                title="Aggiungi al gioco"
+                onClick={() => editor.addToGame(doc.path)}
+              >+ Aggiungi al gioco</button>
+              )))}
+            </ul>
+          </>
+        )}
+        {!visible.length && !others.length && <p className="nota">{query ? "Nessuna mappa corrisponde." : "Non ci sono ancora mappe."}</p>}
+      </div>
     </div>
   );
 }
@@ -254,10 +263,13 @@ export function Palette() {
   return (
     <div className="palette">
       <div className="palette-testa">
-        <select value={tileset.key} onChange={(event) => { editor.paletteTileset = event.target.value; editor.changed(); }}>
+        <select aria-label="Tileset della palette" value={tileset.key} onChange={(event) => { editor.paletteTileset = event.target.value; editor.changed(); }}>
           {tilesets.map((item) => <option key={item.key} value={item.key}>{tilesetLabel(item.key)}</option>)}
         </select>
-        <button className="piccolo" onClick={() => setScale(scale === 1 ? 2 : scale === 2 ? 3 : 1)}>{scale}×</button>
+        <button className="piccolo" aria-label={`Cambia zoom della palette, attuale ${scale}×`} onClick={() => setScale(scale === 1 ? 2 : scale === 2 ? 3 : 1)}>{scale}×</button>
+      </div>
+      <div className="nota palette-info">
+        {hover !== undefined ? `#${hover} ${getString(hoverTile, "Elemento")} ${tileBehavior(hoverTile) ? `[${tileBehavior(hoverTile)}]` : ""}` : editor.stamp.cells.some(Boolean) ? `Timbro ${editor.stamp.w}×${editor.stamp.h}` : "Scegli una tile per dipingere."}
       </div>
       <div className="palette-scorri">
         <canvas
@@ -277,9 +289,7 @@ export function Palette() {
           onMouseLeave={() => { drag.current = undefined; setHover(undefined); }}
         />
       </div>
-      <div className="nota">
-        {hover !== undefined ? `#${hover} ${getString(hoverTile, "Elemento")} ${tileBehavior(hoverTile) ? `[${tileBehavior(hoverTile)}]` : ""}` : `Timbro ${editor.stamp.w}×${editor.stamp.h} — trascina per selezionare più tile; tasto destro sulla mappa per copiare.`}
-      </div>
+      <div className="nota">Trascina per selezionare più tile. Usa il tasto destro sulla mappa per copiarle.</div>
     </div>
   );
 }
@@ -299,9 +309,10 @@ export function ToolPanel() {
   const layers = editor.tileLayers(doc).filter((layer) => layerRole(layer) !== "collisioni");
   return (
     <div className="sezione">
+      <div className="titolo-sezione">Strumenti</div>
       <div className="strumenti">
         {tools.filter((tool) => editor.tab === "mappa" || tool.id !== "contagocce").map((tool) => (
-          <button key={tool.id} className={editor.tool === tool.id ? "attivo" : ""} title={`Tasto ${tool.key}`} onClick={() => { editor.tool = tool.id; editor.changed(); }}>
+          <button key={tool.id} aria-pressed={editor.tool === tool.id} className={editor.tool === tool.id ? "attivo" : ""} title={`Tasto ${tool.key}`} onClick={() => { editor.tool = tool.id; editor.changed(); }}>
             {tool.label}
           </button>
         ))}
@@ -311,22 +322,26 @@ export function ToolPanel() {
           <div className="titolo-sezione">Livelli</div>
           <ul className="livelli">
             {[...layers].reverse().map((layer) => (
-              <li key={layer.id} className={layer.id === editor.activeLayer ? "attivo" : ""} onClick={() => { editor.activeLayer = layer.id; editor.changed(); }}>
+              <li key={layer.id} className={layer.id === editor.activeLayer ? "attivo" : ""}>
                 <button
                   className="occhio"
-                  title="Mostra/nascondi nell'editor"
-                  onClick={(event) => {
-                    event.stopPropagation();
+                  aria-label={`Visibilità del livello ${layer.name}`}
+                  aria-pressed={!editor.hidden.has(layer.id)}
+                  title="Visibilità del livello"
+                  onClick={() => {
                     if (editor.hidden.has(layer.id)) editor.hidden.delete(layer.id);
                     else editor.hidden.add(layer.id);
                     editor.changed();
                   }}
                 >{editor.hidden.has(layer.id) ? "◌" : "●"}</button>
-                <span>{layer.name}</span>
-                <small>{layerRole(layer) === "sopra" ? "sopra il giocatore" : "sotto"}</small>
+                <button className="livello" aria-pressed={layer.id === editor.activeLayer} onClick={() => { editor.activeLayer = layer.id; editor.changed(); }}>
+                  <span>{layer.name}</span>
+                  <small>{layerRole(layer) === "sopra" ? "sopra il giocatore" : "sotto"}</small>
+                </button>
               </li>
             ))}
           </ul>
+          <div className="titolo-sezione">Palette</div>
           <Palette />
         </>
       )}
@@ -960,19 +975,30 @@ function TilePreview({ cell }: { cell: { tileset: string; id: number } }) {
 
 export function NewMapDialog() {
   const editor = useStore();
+  const dialog = useRef<HTMLDialogElement>(null);
   const tilesets = [...editor.tilesets.values()];
   const [form, setForm] = useState({
     id: "nuova-mappa", name: "Nuova mappa", width: 20, height: 15, music: "percorso", background: "prato",
     tilesets: tilesets.filter((doc) => /limelume|sprite/i.test(doc.path)).map((doc) => doc.path),
     fill: true,
   });
+  useEffect(() => {
+    if (editor.newMapOpen) dialog.current?.showModal();
+  }, [editor.newMapOpen]);
   if (!editor.newMapOpen) return null;
+  const close = () => {
+    editor.newMapOpen = false;
+    editor.changed();
+  };
   const firstCell = editor.stamp.cells.find(Boolean) ?? null;
   const valid = /^[a-z0-9][a-z0-9-]*$/.test(form.id) && !editor.docById(form.id) && form.width > 0 && form.height > 0;
   return (
-    <div className="velo" onMouseDown={(event) => { if (event.target === event.currentTarget) { editor.newMapOpen = false; editor.changed(); } }}>
-      <div className="dialogo modulo">
-        <div className="titolo-sezione">Nuova mappa</div>
+    <dialog ref={dialog} className="dialogo" aria-labelledby="titolo-nuova-mappa" onCancel={(event) => {
+      event.preventDefault();
+      close();
+    }}>
+      <div className="modulo">
+        <h2 id="titolo-nuova-mappa">Nuova mappa</h2>
         <Row label="ID file" hint="Minuscole, numeri e trattini: diventa tiled/<id>.tmj">
           <input value={form.id} onChange={(event) => setForm({ ...form, id: event.target.value.toLowerCase().replace(/\s+/g, "-") })} />
         </Row>
@@ -981,8 +1007,8 @@ export function NewMapDialog() {
         <div className="riga">
           <span>Dimensioni</span>
           <span className="coppia">
-            <input type="number" min={1} max={256} value={form.width} onChange={(event) => setForm({ ...form, width: Number(event.target.value) })} />
-            <input type="number" min={1} max={256} value={form.height} onChange={(event) => setForm({ ...form, height: Number(event.target.value) })} />
+            <input type="number" aria-label="Larghezza mappa" min={1} max={256} value={form.width} onChange={(event) => setForm({ ...form, width: Number(event.target.value) })} />
+            <input type="number" aria-label="Altezza mappa" min={1} max={256} value={form.height} onChange={(event) => setForm({ ...form, height: Number(event.target.value) })} />
           </span>
         </div>
         <Row label="Musica">
@@ -1011,7 +1037,7 @@ export function NewMapDialog() {
           Riempi il terreno con la tile selezionata {firstCell ? `(${tilesetLabel(firstCell.tileset)} #${firstCell.id})` : "(nessuna)"}
         </label>
         <div className="bottoni">
-          <button onClick={() => { editor.newMapOpen = false; editor.changed(); }}>Annulla</button>
+          <button onClick={close}>Annulla</button>
           <button
             className="primario"
             disabled={!valid || !form.tilesets.length}
@@ -1022,6 +1048,6 @@ export function NewMapDialog() {
           >Crea</button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

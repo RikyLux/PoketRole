@@ -3,31 +3,89 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#101418" />
-    <title>PoketRole</title>
+    <meta name="theme-color" content="#f7f8f2" />
+    <title>PoketRole · Studio di gioco</title>
+    <link rel="stylesheet" href="./src/shared/studio.css" />
     <link rel="stylesheet" href="./src/game/game.css" />
   </head>
   <body>
-    <main id="home">
-      <header>
-        <h1>PoketRole</h1>
-        <p id="home-mondo"></p>
-      </header>
-      <p id="home-stato" role="status"></p>
-      <form id="home-form" hidden>
-        <fieldset>
-          <legend>Scegli la mappa di partenza</legend>
-          <div id="home-mappe"></div>
-        </fieldset>
-        <div class="azioni">
-          <button type="submit" class="primario">Gioca</button>
-          <button type="button" id="home-continua" hidden>Continua</button>
-          <span id="home-salvataggio" hidden></span>
-          <a href="./editor.html">Apri l'editor</a>
-          <a href="./risorse.html">Gestisci le risorse</a>
+    <div id="home">
+      <header class="studio-nav">
+        <div class="studio-nav-inner home-width">
+          <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"></span>PoketRole</a>
+          <nav class="studio-links" aria-label="Navigazione principale">
+            <a href="./index.html" aria-current="page">Home</a>
+            <a href="./editor.html">Editor mappe</a>
+            <a href="./risorse.html">Risorse</a>
+          </nav>
+          <a class="studio-button home-play-link" href="#partita">Gioca <span aria-hidden="true">↗</span></a>
         </div>
-      </form>
-    </main>
+      </header>
+      <main class="home-width home-main">
+        <section class="hero" aria-labelledby="home-title">
+          <div class="hero-copy">
+            <p class="project-label" id="home-progetto" hidden><span class="project-dot" aria-hidden="true"></span><span id="home-mondo"></span></p>
+            <h1 id="home-title">Il tuo mondo,<br /><em>tile dopo tile.</em></h1>
+            <p>Disegna le mappe, dai vita ai personaggi e prova la tua avventura direttamente nel browser.</p>
+            <div class="hero-actions">
+              <a class="studio-button primary" href="./editor.html">Apri l’editor <span aria-hidden="true">↗</span></a>
+              <a class="studio-button" href="#partita">Gioca <span aria-hidden="true">↓</span></a>
+            </div>
+          </div>
+          <figure class="hero-art">
+            <img id="home-illustrazione" alt="Case, sentieri e un ponte sul fiume in pixel art" width="1152" height="800" />
+            <figcaption>Borgo Limelume</figcaption>
+          </figure>
+        </section>
+
+        <section class="home-section" aria-labelledby="strumenti-title">
+          <div class="section-heading">
+            <h2 id="strumenti-title">Strumenti di creazione</h2>
+            <a href="./risorse.html">Tutte le risorse <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="home-tools">
+            <a class="tool-card tool-tiles" href="./risorse.html?scheda=tileset">
+              <span class="tool-art" aria-hidden="true"></span>
+              <span><strong>Tileset</strong><small>Prepara le tile delle mappe.</small></span>
+              <span class="tool-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="tool-card tool-sprites" href="./risorse.html?scheda=sprite">
+              <span class="tool-art" aria-hidden="true"></span>
+              <span><strong>Sprite</strong><small>Gestisci personaggi e oggetti.</small></span>
+              <span class="tool-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="tool-card tool-motion" href="./risorse.html?scheda=animazioni">
+              <span class="tool-art" aria-hidden="true"></span>
+              <span><strong>Animazioni</strong><small>Componi e riproduci i fotogrammi.</small></span>
+              <span class="tool-arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="home-section" id="partita" aria-labelledby="partita-title">
+          <div class="section-heading">
+            <h2 id="partita-title">Gioca al tuo progetto</h2>
+            <span id="home-numero-mappe" class="map-count" hidden></span>
+          </div>
+          <p id="home-stato" role="status">Caricamento del mondo…</p>
+          <form id="home-form" hidden>
+            <div class="play-toolbar">
+              <input id="home-cerca" type="search" aria-label="Cerca una mappa" placeholder="Cerca una mappa…" aria-controls="home-mappe" />
+              <div class="azioni">
+                <button type="button" class="studio-button" id="home-continua" hidden>Continua</button>
+                <button type="submit" class="studio-button primary">Nuova partita <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+            <p id="home-salvataggio" hidden></p>
+            <fieldset>
+              <legend>Scegli la mappa di partenza</legend>
+              <div id="home-mappe"></div>
+              <p id="home-nessun-risultato" role="status" hidden>Nessuna mappa corrisponde alla ricerca.</p>
+            </fieldset>
+          </form>
+        </section>
+      </main>
+    </div>
     <main id="console" hidden>
       <canvas id="schermo" width="240" height="160" aria-label="Schermo di gioco" tabindex="0"></canvas>
       <p id="aiuto">
@@ -35,7 +93,8 @@
         <span><kbd>Z</kbd>/<kbd>Spazio</kbd> A</span>
         <span><kbd>X</kbd>/<kbd>Esc</kbd> B (tieni premuto per correre)</span>
         <span><kbd>Invio</kbd> START</span>
-        <a href="./editor.html">Apri l'editor</a>
+        <a href="./index.html">Home</a>
+        <a href="./editor.html">Apri l’editor</a>
       </p>
     </main>
     <script type="module" src="./src/game/main.ts"></script>
