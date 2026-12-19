@@ -8,12 +8,12 @@ Servono Node.js 22.18 o successivo nella serie 22, oppure Node.js 24 o successiv
 
 ```powershell
 npm.cmd install
-npm.cmd run import:project -- 'D:\Lavoro\Other\pokeemerald'
+npm.cmd run import:project -- .\gba-source
 ```
 
 Il comando legge gli indici di Porymap e salva il percorso in `local-data/project.json`. PoketRole usa la cartella sorgente sul disco. Per cambiare progetto, rilancia il comando con il nuovo percorso.
 
-Il checkout `D:\Lavoro\Other\pokeemerald` è il sorgente della build Game Boy Advance. Questa copia è priva di `poketrole.json`, il descrittore richiesto per l’avvio nativo.
+La cartella `gba-source` contiene i sorgenti della build Game Boy Advance. L’avvio nativo richiede un progetto con il descrittore `poketrole.json`, come `assets/borgo-limelume`.
 
 ## Avvia PoketRole
 

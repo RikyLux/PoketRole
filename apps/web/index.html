@@ -3,11 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#131f23" />
+    <meta name="theme-color" content="#101418" />
     <title>PoketRole</title>
+    <link rel="stylesheet" href="./src/game/game.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <main id="home">
+      <header>
+        <h1>PoketRole</h1>
+        <p id="home-mondo"></p>
+      </header>
+      <p id="home-stato" role="status"></p>
+      <form id="home-form" hidden>
+        <fieldset>
+          <legend>Scegli la mappa di partenza</legend>
+          <div id="home-mappe"></div>
+        </fieldset>
+        <div class="azioni">
+          <button type="submit" class="primario">Gioca</button>
+          <button type="button" id="home-continua" hidden>Continua</button>
+          <span id="home-salvataggio" hidden></span>
+          <a href="./editor.html">Apri l'editor</a>
+          <a href="./risorse.html">Gestisci le risorse</a>
+        </div>
+      </form>
+    </main>
+    <main id="console" hidden>
+      <canvas id="schermo" width="240" height="160" aria-label="Schermo di gioco" tabindex="0"></canvas>
+      <p id="aiuto">
+        <span><kbd>↑↓←→</kbd> muovi</span>
+        <span><kbd>Z</kbd>/<kbd>Spazio</kbd> A</span>
+        <span><kbd>X</kbd>/<kbd>Esc</kbd> B (tieni premuto per correre)</span>
+        <span><kbd>Invio</kbd> START</span>
+        <a href="./editor.html">Apri l'editor</a>
+      </p>
+    </main>
+    <script type="module" src="./src/game/main.ts"></script>
   </body>
 </html>

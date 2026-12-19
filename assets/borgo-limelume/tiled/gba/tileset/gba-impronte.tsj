@@ -1,0 +1,15 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "name": "gba-impronte",
+ "tilewidth": 16,
+ "tileheight": 16,
+ "tilecount": 384,
+ "columns": 16,
+ "image": "gba-impronte.png",
+ "imagewidth": 256,
+ "imageheight": 384,
+ "margin": 0,
+ "spacing": 0
+}

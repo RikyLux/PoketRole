@@ -1,0 +1,207 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #c8d4dc;
+  background: #101418;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+#console {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+#schermo {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #000;
+  border-radius: 6px;
+  box-shadow: 0 0 0 6px #283038, 0 10px 40px rgba(0, 0, 0, 0.6);
+  outline: none;
+}
+
+#aiuto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin: 0;
+  font-size: 13px;
+  color: #8898a4;
+}
+
+#aiuto a { color: #f0c870; }
+
+kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid #3a4652;
+  border-radius: 3px;
+  background: #1c242c;
+  color: #dfe7ee;
+  font: 12px ui-monospace, monospace;
+}
+
+[hidden] { display: none !important; }
+
+/* ——— Home: scelta della mappa ——— */
+
+#home {
+  width: min(960px, 100%);
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+#home header { text-align: center; }
+
+#home h1 {
+  margin: 0;
+  font-size: clamp(36px, 7vw, 56px);
+  letter-spacing: 0.04em;
+  color: #f8e070;
+  text-shadow: 3px 3px 0 #a05820;
+}
+
+#home-mondo {
+  margin: 6px 0 0;
+  font-size: 17px;
+  color: #c8f0f8;
+}
+
+#home-stato {
+  margin: 0;
+  text-align: center;
+  color: #8898a4;
+}
+
+#home-stato.errore { color: #ff9a8a; }
+
+#home fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#home legend {
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #8898a4;
+}
+
+#home-mappe {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.mappa {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 2px solid #283038;
+  border-radius: 10px;
+  background: #161c22;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.mappa:hover { border-color: #3a4652; }
+
+.mappa:has(input:checked) {
+  border-color: #f0c870;
+  background: #1e2630;
+}
+
+.mappa:has(input:focus-visible) {
+  outline: 2px solid #c8f0f8;
+  outline-offset: 2px;
+}
+
+.mappa input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mappa .anteprima {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  margin-bottom: 6px;
+  border-radius: 6px;
+  background: #0c1014;
+  image-rendering: pixelated;
+}
+
+.mappa strong {
+  font-size: 16px;
+  color: #dfe7ee;
+}
+
+.mappa em {
+  font-size: 12px;
+  font-style: normal;
+  color: #f0c870;
+}
+
+.mappa small {
+  font-size: 13px;
+  color: #8898a4;
+}
+
+#home .azioni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 20px;
+}
+
+#home button {
+  padding: 10px 22px;
+  border: 2px solid #3a4652;
+  border-radius: 8px;
+  background: #1c242c;
+  color: #dfe7ee;
+  font: 600 16px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#home button:hover { border-color: #8898a4; }
+
+#home button.primario {
+  padding: 12px 40px;
+  border-color: #f0c870;
+  background: #f0c870;
+  color: #201808;
+  font-size: 18px;
+}
+
+#home button.primario:hover { background: #f8d888; }
+
+#home-salvataggio {
+  font-size: 13px;
+  color: #8898a4;
+}
+
+#home .azioni a {
+  margin-left: auto;
+  color: #f0c870;
+  font-size: 14px;
+}

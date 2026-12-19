@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "id": "borgo-limelume",
+  "version": "1.0.0",
+  "format": "porymap-emerald",
+  "layouts": "data/layouts/layouts.json",
+  "entry": {
+    "mapId": "MAP_BORGO_LIMELUME",
+    "spawnId": "arrivo",
+    "spriteId": "riva"
+  },
+  "maps": [
+    {
+      "file": "poketrole/mappe/borgo/map.json",
+      "spawns": [
+        {
+          "id": "arrivo",
+          "x": 10,
+          "y": 12
+        }
+      ],
+      "events": [
+        {
+          "id": "nereo",
+          "x": 13,
+          "y": 11,
+          "kind": "npc",
+          "on": "interact",
+          "actions": [
+            {
+              "type": "dialogue",
+              "dialogueId": "nereo"
+            }
+          ],
+          "spriteId": "nereo"
+        },
+        {
+          "id": "alba",
+          "x": 25,
+          "y": 12,
+          "kind": "npc",
+          "on": "interact",
+          "actions": [
+            {
+              "type": "dialogue",
+              "dialogueId": "alba"
+            }
+          ],
+          "spriteId": "alba"
+        },
+        {
+          "id": "muscorno",
+          "x": 11,
+          "y": 18,
+          "kind": "encounter",
+          "on": "interact",
+          "actions": [
+            {
+              "type": "encounter",
+              "encounterId": "muscorno"
+            }
+          ],
+          "spriteId": "muscorno-mappa"
+        },
+        {
+          "id": "lanternide",
+          "x": 29,
+          "y": 14,
+          "kind": "encounter",
+          "on": "interact",
+          "actions": [
+            {
+              "type": "encounter",
+              "encounterId": "lanternide"
+            }
+          ],
+          "spriteId": "lanternide-mappa"
+        },
+        {
+          "id": "semi",
+          "x": 26,
+          "y": 18,
+          "kind": "item",
+          "on": "enter",
+          "actions": [
+            {
+              "type": "give-item",
+              "itemId": "semi"
+            }
+          ],
+          "spriteId": "semi"
+        },
+        {
+          "id": "cartello-ponte",
+          "x": 23,
+          "y": 11,
+          "kind": "trigger",
+          "on": "interact",
+          "actions": [
+            {
+              "type": "dialogue",
+              "dialogueId": "ponte"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tilesets": [
+    {
+      "id": "gTileset_LimelumeBase",
+      "image": "data/tilesets/primary/limelume_base/tiles.png",
+      "metatiles": "data/tilesets/primary/limelume_base/metatiles.bin",
+      "attributes": "data/tilesets/primary/limelume_base/metatile_attributes.bin",
+      "palettes": {
+        "0": "data/tilesets/primary/limelume_base/palettes/00.pal",
+        "1": "data/tilesets/primary/limelume_base/palettes/01.pal",
+        "2": "data/tilesets/primary/limelume_base/palettes/02.pal",
+        "3": "data/tilesets/primary/limelume_base/palettes/03.pal",
+        "4": "data/tilesets/primary/limelume_base/palettes/04.pal",
+        "5": "data/tilesets/primary/limelume_base/palettes/05.pal"
+      },
+      "animations": [
+        {
+          "metatile": 6,
+          "frames": [
+            {
+              "metatile": 6,
+              "duration": 640
+            },
+            {
+              "metatile": 7,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 8,
+          "frames": [
+            {
+              "metatile": 8,
+              "duration": 640
+            },
+            {
+              "metatile": 9,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 10,
+          "frames": [
+            {
+              "metatile": 10,
+              "duration": 640
+            },
+            {
+              "metatile": 11,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 12,
+          "frames": [
+            {
+              "metatile": 12,
+              "duration": 640
+            },
+            {
+              "metatile": 13,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 14,
+          "frames": [
+            {
+              "metatile": 14,
+              "duration": 640
+            },
+            {
+              "metatile": 15,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 16,
+          "frames": [
+            {
+              "metatile": 16,
+              "duration": 640
+            },
+            {
+              "metatile": 17,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 18,
+          "frames": [
+            {
+              "metatile": 18,
+              "duration": 640
+            },
+            {
+              "metatile": 19,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 28,
+          "frames": [
+            {
+              "metatile": 28,
+              "duration": 640
+            },
+            {
+              "metatile": 29,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 30,
+          "frames": [
+            {
+              "metatile": 30,
+              "duration": 640
+            },
+            {
+              "metatile": 31,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 36,
+          "frames": [
+            {
+              "metatile": 36,
+              "duration": 640
+            },
+            {
+              "metatile": 37,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 38,
+          "frames": [
+            {
+              "metatile": 38,
+              "duration": 640
+            },
+            {
+              "metatile": 39,
+              "duration": 640
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gTileset_LimelumeDettagli",
+      "image": "data/tilesets/secondary/limelume_dettagli/tiles.png",
+      "metatiles": "data/tilesets/secondary/limelume_dettagli/metatiles.bin",
+      "attributes": "data/tilesets/secondary/limelume_dettagli/metatile_attributes.bin",
+      "palettes": {
+        "6": "data/tilesets/secondary/limelume_dettagli/palettes/06.pal",
+        "7": "data/tilesets/secondary/limelume_dettagli/palettes/07.pal",
+        "8": "data/tilesets/secondary/limelume_dettagli/palettes/08.pal",
+        "9": "data/tilesets/secondary/limelume_dettagli/palettes/09.pal",
+        "10": "data/tilesets/secondary/limelume_dettagli/palettes/10.pal",
+        "11": "data/tilesets/secondary/limelume_dettagli/palettes/11.pal",
+        "12": "data/tilesets/secondary/limelume_dettagli/palettes/12.pal"
+      },
+      "animations": [
+        {
+          "metatile": 157,
+          "frames": [
+            {
+              "metatile": 157,
+              "duration": 640
+            },
+            {
+              "metatile": 310,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 158,
+          "frames": [
+            {
+              "metatile": 158,
+              "duration": 640
+            },
+            {
+              "metatile": 311,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 159,
+          "frames": [
+            {
+              "metatile": 159,
+              "duration": 640
+            },
+            {
+              "metatile": 312,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 160,
+          "frames": [
+            {
+              "metatile": 160,
+              "duration": 640
+            },
+            {
+              "metatile": 313,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 161,
+          "frames": [
+            {
+              "metatile": 161,
+              "duration": 640
+            },
+            {
+              "metatile": 314,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 164,
+          "frames": [
+            {
+              "metatile": 164,
+              "duration": 640
+            },
+            {
+              "metatile": 315,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 165,
+          "frames": [
+            {
+              "metatile": 165,
+              "duration": 640
+            },
+            {
+              "metatile": 316,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 166,
+          "frames": [
+            {
+              "metatile": 166,
+              "duration": 640
+            },
+            {
+              "metatile": 317,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 167,
+          "frames": [
+            {
+              "metatile": 167,
+              "duration": 640
+            },
+            {
+              "metatile": 318,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 168,
+          "frames": [
+            {
+              "metatile": 168,
+              "duration": 640
+            },
+            {
+              "metatile": 319,
+              "duration": 640
+            }
+          ]
+        },
+        {
+          "metatile": 216,
+          "frames": [
+            {
+              "metatile": 216,
+              "duration": 640
+            },
+            {
+              "metatile": 320,
+              "duration": 640
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "sprites": [
+    {
+      "id": "riva",
+      "image": "sprites/personaggi/riva-fermo.png"
+    },
+    {
+      "id": "nereo",
+      "image": "sprites/personaggi/nereo-fermo.png"
+    },
+    {
+      "id": "alba",
+      "image": "sprites/personaggi/alba-fermo.png"
+    },
+    {
+      "id": "muscorno",
+      "image": "sprites/creature/muscorno-fronte.png"
+    },
+    {
+      "id": "muscorno-mappa",
+      "image": "sprites/creature/muscorno-mappa.png"
+    },
+    {
+      "id": "lanternide",
+      "image": "sprites/creature/lanternide-fronte.png"
+    },
+    {
+      "id": "lanternide-mappa",
+      "image": "sprites/creature/lanternide-mappa.png"
+    },
+    {
+      "id": "semi",
+      "image": "sprites/oggetti/semi.png"
+    }
+  ],
+  "content": {
+    "dialogues": [
+      {
+        "id": "nereo",
+        "lines": [
+          "Benvenuta a Limelume! Ho appena finito di riparare il ponte.",
+          "Hai visto quelle corna spuntare nell’erba a sud? È un Muscorno."
+        ]
+      },
+      {
+        "id": "alba",
+        "lines": [
+          "Sto studiando le ali di Lanternide. Al tramonto sembrano piccole lampade.",
+          "Cerca tra gli alberi in fiore, appena a sud del sentiero."
+        ]
+      },
+      {
+        "id": "ponte",
+        "lines": [
+          "A ovest il borgo. A est il frutteto di Limelume."
+        ]
+      }
+    ],
+    "items": [
+      {
+        "id": "semi",
+        "name": "Semi di lime",
+        "spriteId": "semi"
+      }
+    ],
+    "encounters": [
+      {
+        "id": "muscorno",
+        "name": "Muscorno",
+        "spriteId": "muscorno"
+      },
+      {
+        "id": "lanternide",
+        "name": "Lanternide",
+        "spriteId": "lanternide"
+      }
+    ]
+  }
+}

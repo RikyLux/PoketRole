@@ -1,0 +1,209 @@
+{
+  "name": "Personaggi e creature",
+  "columns": 0,
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "tilewidth": 16,
+  "tileheight": 24,
+  "tilecount": 15,
+  "margin": 0,
+  "spacing": 0,
+  "tiles": [
+    {
+      "id": 0,
+      "image": "../sprites/personaggi/riva-fermo.png",
+      "imagewidth": 16,
+      "imageheight": 24,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "riva"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "image": "../sprites/personaggi/nereo-fermo.png",
+      "imagewidth": 16,
+      "imageheight": 24,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "nereo"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "image": "../sprites/personaggi/alba-fermo.png",
+      "imagewidth": 16,
+      "imageheight": 24,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "alba"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "image": "../sprites/creature/muscorno-mappa.png",
+      "imagewidth": 16,
+      "imageheight": 16,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "muscorno-mappa"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "image": "../sprites/creature/lanternide-mappa.png",
+      "imagewidth": 16,
+      "imageheight": 16,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "lanternide-mappa"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "image": "../sprites/oggetti/semi.png",
+      "imagewidth": 16,
+      "imageheight": 16,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "semi"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "image": "../sprites/personaggi/leo-fermo.png",
+      "imagewidth": 16,
+      "imageheight": 24,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "leo"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "image": "../sprites/personaggi/gaia-fermo.png",
+      "imagewidth": 16,
+      "imageheight": 24,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "gaia"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "image": "../sprites/personaggi/mamma-fermo.png",
+      "imagewidth": 16,
+      "imageheight": 24,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "mamma"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "image": "../sprites/personaggi/guardiana-fermo.png",
+      "imagewidth": 16,
+      "imageheight": 24,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "guardiana"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "image": "../sprites/oggetti/lumisfera.png",
+      "imagewidth": 16,
+      "imageheight": 16,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "lumisfera"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "image": "../sprites/creature/selvorno-mappa.png",
+      "imagewidth": 16,
+      "imageheight": 16,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "selvorno-mappa"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "image": "../sprites/creature/lumanide-mappa.png",
+      "imagewidth": 16,
+      "imageheight": 16,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "lumanide-mappa"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "image": "../sprites/creature/sassorno-mappa.png",
+      "imagewidth": 16,
+      "imageheight": 16,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "sassorno-mappa"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "image": "../sprites/creature/brinide-mappa.png",
+      "imagewidth": 16,
+      "imageheight": 16,
+      "properties": [
+        {
+          "name": "ID",
+          "type": "string",
+          "value": "brinide-mappa"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "layouts_table_label": "gMapLayouts",
+  "layouts": [
+    {
+      "id": "LAYOUT_BORGO_LIMELUME",
+      "name": "BorgoLimelume_Layout",
+      "width": 36,
+      "height": 25,
+      "primary_tileset": "gTileset_LimelumeBase",
+      "secondary_tileset": "gTileset_LimelumeDettagli",
+      "border_filepath": "data/layouts/BorgoLimelume/border.bin",
+      "blockdata_filepath": "data/layouts/BorgoLimelume/map.bin"
+    }
+  ]
+}
