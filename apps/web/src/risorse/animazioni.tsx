@@ -1,5 +1,6 @@
 /** Scheda Animazioni: animazioni delle tile (Tiled) e animazioni a fotogrammi di gioco.json. */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { animationFrames as framesOf } from "../shared/animation.ts";
 import type { FrameAnimationData } from "../shared/data.ts";
 import { getString } from "../shared/tiled.ts";
 import { Empty, Field, FramePlayer, ImageSelect, Modal, NumberInput, ZoomControl, gridCells, useImage, useWheelZoom } from "./common.tsx";
@@ -184,13 +185,6 @@ function TileAnimationEditor({ doc, id }: { doc: TilesetDoc; id: number }) {
 
 // ———————————————————————————————————————————— Animazioni a fotogrammi
 
-export function framesOf(animation: FrameAnimationData, image?: { width: number; height: number }) {
-  const cells = image ? gridCells(image.width, image.height, animation.larghezza, animation.altezza) : [];
-  const order = animation.fotogrammi?.length ? animation.fotogrammi : cells.map((_, index) => index);
-  const rects = order.map((index) => cells[index]).filter((cell): cell is NonNullable<typeof cell> => Boolean(cell));
-  return { cells, order, rects, durations: rects.map(() => animation.durata) };
-}
-
 export function AnimationPreview({ animation, scale = 3, maxSize, playing = true }: { animation: FrameAnimationData; scale?: number; maxSize?: number; playing?: boolean }) {
   const editor = useStore();
   const url = editor.url(animation.immagine);
@@ -334,10 +328,15 @@ function FrameAnimationEditor({ id, animation, onRenamed, onDeleted }: { id: str
   const set = (change: Partial<FrameAnimationData>) => {
     const next: FrameAnimationData = { ...animation, ...change };
     if (!next.fotogrammi?.length) delete next.fotogrammi;
+    if (!next.durate?.length) delete next.durate;
     if (next.ciclo !== false) delete next.ciclo;
     editor.setAnimation(id, next);
   };
   const explicit = animation.fotogrammi ?? null;
+  const timing = order.map((_, index) => animation.durate?.[index] ?? animation.durata);
+  const selectedFrame = Math.max(0, Math.min(step, rects.length - 1));
+  const sourceIndex = order.flatMap((id, index) => cells[id] ? [index] : [])[selectedFrame];
+  const reverse = [...order].reverse();
 
   return (
     <>
@@ -352,8 +351,9 @@ function FrameAnimationEditor({ id, animation, onRenamed, onDeleted }: { id: str
           {failed ? <Empty>Immagine non trovata: {animation.immagine}</Empty> : (
             <SheetGrid url={url} frameW={animation.larghezza} frameH={animation.altezza} order={order} zoom={zoom} onCell={(index, event) => {
               const list = explicit ?? [];
-              if (event.shiftKey || !list.includes(index)) set({ fotogrammi: [...list, index] });
-              else set({ fotogrammi: list.filter((item) => item !== index) });
+              if (!explicit) set({ fotogrammi: [index], durate: undefined });
+              else if (event.shiftKey || !list.includes(index)) set({ fotogrammi: [...list, index], durate: animation.durate ? [...timing, animation.durata] : undefined });
+              else set({ fotogrammi: list.filter((item) => item !== index), durate: animation.durate ? timing.filter((_, n) => list[n] !== index) : undefined });
             }} />
           )}
         </div>
@@ -367,10 +367,10 @@ function FrameAnimationEditor({ id, animation, onRenamed, onDeleted }: { id: str
           </div>
           <div className="riga">
             <button className="piccolo" onClick={() => setPlaying(!playing)}>{playing ? "⏸ Pausa" : "▶ Riproduci"}</button>
-            {!playing && (
+            {!playing && rects.length > 0 && (
               <>
                 <button className="icona" onClick={() => setStep((step - 1 + rects.length) % Math.max(1, rects.length))} aria-label="Fotogramma precedente">◀</button>
-                <span>{Math.min(step, rects.length - 1) + 1}/{rects.length}</span>
+                <span>{selectedFrame + 1}/{rects.length}</span>
                 <button className="icona" onClick={() => setStep((step + 1) % Math.max(1, rects.length))} aria-label="Fotogramma successivo">▶</button>
               </>
             )}
@@ -391,28 +391,34 @@ function FrameAnimationEditor({ id, animation, onRenamed, onDeleted }: { id: str
               }}>Rinomina</button>
             </span>
           </Field>
-          <Field label="Immagine"><ImageSelect value={animation.immagine} folder="sprites/animazioni" onChange={(immagine) => set({ immagine })} /></Field>
+          <Field label="Immagine"><ImageSelect value={animation.immagine} folder="pacchetti/progetto/effetti" onChange={(immagine) => set({ immagine, fotogrammi: undefined, durate: undefined })} /></Field>
           <div className="riga">
-            <Field label="Larghezza"><NumberInput value={animation.larghezza} min={1} onChange={(larghezza) => set({ larghezza, fotogrammi: undefined })} /></Field>
-            <Field label="Altezza"><NumberInput value={animation.altezza} min={1} onChange={(altezza) => set({ altezza, fotogrammi: undefined })} /></Field>
+            <Field label="Larghezza"><NumberInput value={animation.larghezza} min={1} onChange={(larghezza) => set({ larghezza, fotogrammi: undefined, durate: undefined })} /></Field>
+            <Field label="Altezza"><NumberInput value={animation.altezza} min={1} onChange={(altezza) => set({ altezza, fotogrammi: undefined, durate: undefined })} /></Field>
           </div>
           {size && (
             <div className="proposte">
               {frameGuesses(size.width, size.height).map((guess) => (
-                <button key={guess.label} className={`piccolo ${guess.w === animation.larghezza && guess.h === animation.altezza ? "attivo" : ""}`} onClick={() => set({ larghezza: guess.w, altezza: guess.h, fotogrammi: undefined })}>{guess.label}</button>
+                <button key={guess.label} className={`piccolo ${guess.w === animation.larghezza && guess.h === animation.altezza ? "attivo" : ""}`} onClick={() => set({ larghezza: guess.w, altezza: guess.h, fotogrammi: undefined, durate: undefined })}>{guess.label}</button>
               ))}
             </div>
           )}
           <div className="riga">
-            <Field label="Durata (ms)"><NumberInput value={animation.durata} min={10} step={10} onChange={(durata) => set({ durata })} /></Field>
-            <span className="nota">{(1000 / Math.max(1, animation.durata)).toFixed(1)} fps</span>
+            <Field label="Durata predefinita (ms)"><NumberInput value={animation.durata} min={10} step={5} onChange={(durata) => set({ durata })} /></Field>
+            <span className="nota">{durations.reduce((sum, duration) => sum + duration, 0)} ms totali</span>
           </div>
+          {!playing && sourceIndex !== undefined && (
+            <Field label={`Durata fotogramma ${selectedFrame + 1} (ms)`}>
+              <NumberInput value={timing[sourceIndex]} min={10} step={5}
+                onChange={(duration) => set({ durate: timing.map((value, index) => index === sourceIndex ? duration : value) })} />
+            </Field>
+          )}
           <label className="spunta"><input type="checkbox" checked={animation.ciclo !== false} onChange={(event) => set({ ciclo: event.target.checked })} /> Ripeti in ciclo</label>
           <p className="nota">Sequenza: {explicit ? explicit.map((index) => index + 1).join(", ") : `tutte le ${cells.length} celle`}</p>
           <div className="bottoni">
-            <button disabled={!explicit} onClick={() => set({ fotogrammi: undefined })}>Usa tutte le celle</button>
-            <button disabled={!order.length} onClick={() => set({ fotogrammi: [...order].reverse() })}>Inverti</button>
-            <button disabled={order.length < 3} onClick={() => set({ fotogrammi: [...order, ...[...order].reverse().slice(1, -1)] })}>Avanti e indietro</button>
+            <button disabled={!explicit} onClick={() => set({ fotogrammi: undefined, durate: undefined })}>Usa tutte le celle</button>
+            <button disabled={!order.length} onClick={() => set({ fotogrammi: reverse, durate: animation.durate ? [...timing].reverse() : undefined })}>Inverti</button>
+            <button disabled={order.length < 3} onClick={() => set({ fotogrammi: [...order, ...reverse.slice(1, -1)], durate: animation.durate ? [...timing, ...[...timing].reverse().slice(1, -1)] : undefined })}>Avanti e indietro</button>
           </div>
           <p className="nota">Usata da: {usedBy.length ? usedBy.map((move) => `mossa ${move}`).join(", ") : "nessuna mossa"}.</p>
           <div className="bottoni">
@@ -441,7 +447,7 @@ function NewAnimationDialog({ initialImage, onClose, onCreated }: { initialImage
     <Modal title="Nuova animazione a fotogrammi" onClose={onClose}>
       <div className="modulo">
         <Field label="Immagine (foglio di fotogrammi)">
-          <ImageSelect value={image} folder="sprites/animazioni" onChange={(path) => {
+          <ImageSelect value={image} folder="pacchetti/progetto/effetti" onChange={(path) => {
             setImage(path);
             if (!id) setId(slug(stem(path)));
           }} />

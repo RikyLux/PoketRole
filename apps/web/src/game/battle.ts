@@ -1,4 +1,5 @@
-import { STATS, STAT_NAMES, STATUS_COLOR, STATUS_LABEL, type FrameAnimationData, type GameData, type MoveData, type Stat, type StatusCondition } from "../shared/data.ts";
+import { animationFrames, frameAt, spriteFrame, type FrameRect } from "../shared/animation.ts";
+import { STATS, STAT_NAMES, STATUS_COLOR, STATUS_LABEL, type GameData, type MoveData, type Stat, type StatusCondition } from "../shared/data.ts";
 import {
   addExperience, catchAttempt, computeDamage, computeStats, displayName, effectiveSpeed, emptyStages, escapeAttempt,
   expProgress, experienceYield, levelUpStats, maxHp, moveHits, movesAtLevel, randomInt, statusDamage,
@@ -85,7 +86,7 @@ class BattleScene implements Scene {
   sphere?: { x: number; y: number; open: boolean; shake: number };
   particles: Particle[] = [];
   /** Animazione a fotogrammi della mossa in corso. */
-  effect?: { picture: Picture; animation: FrameAnimationData; start: number; x: number; y: number };
+  effect?: { picture: Picture; rects: FrameRect[]; durations: number[]; total: number; loop: boolean; start: number; x: number; y: number };
   /** Motivo della transizione d'ingresso (da `transizioni` di gioco.json). */
   transitionPattern?: Picture;
   /** Fotogramma della posa da lotta del giocatore (lancio della sfera). */
@@ -669,9 +670,11 @@ class BattleScene implements Scene {
     const kind = animation ? typeStyle(move) : move.animazione ?? (move.categoria === "stato" ? "aura" : "colpo");
     let frames = 22;
     if (animation && picture) {
-      this.effect = { picture, animation, start: this.game.time, x, y };
-      const count = animation.fotogrammi?.length ?? frameCount(picture, animation);
-      frames = Math.max(22, Math.min(90, Math.ceil((count * animation.durata) / (1000 / 60))));
+      const sequence = animationFrames(animation, picture);
+      if (sequence.total) {
+        this.effect = { picture, ...sequence, loop: animation.ciclo !== false, start: this.game.time, x, y };
+        frames = Math.max(22, Math.ceil(sequence.total / (1000 / 60)));
+      }
     }
     const palette: Record<string, string[]> = {
       fiamma: ["#f85818", "#f8a830", "#f8e070"],
@@ -713,22 +716,16 @@ class BattleScene implements Scene {
   private drawEffect(context: CanvasRenderingContext2D) {
     const effect = this.effect;
     if (!effect) return;
-    const { picture, animation } = effect;
-    const columns = Math.max(1, Math.floor(picture.width / animation.larghezza));
-    const count = animation.fotogrammi?.length ?? frameCount(picture, animation);
-    let index = Math.floor((this.game.time - effect.start) / Math.max(16, animation.durata));
-    if (index >= count) {
-      if (animation.ciclo === false) return;
-      index %= count;
-    }
-    const cell = animation.fotogrammi?.[index] ?? index;
-    const sx = (cell % columns) * animation.larghezza;
-    const sy = Math.floor(cell / columns) * animation.altezza;
-    // Gli effetti piccoli vengono ingranditi per restare leggibili sullo schermo di lotta.
-    const scale = Math.max(animation.larghezza, animation.altezza) <= 16 ? 3 : Math.max(animation.larghezza, animation.altezza) <= 32 ? 2 : 1;
-    const w = animation.larghezza * scale;
-    const h = animation.altezza * scale;
-    context.drawImage(picture, sx, sy, animation.larghezza, animation.altezza, Math.round(effect.x - w / 2), Math.round(effect.y - h / 2), w, h);
+    const { picture, rects, durations, total, loop } = effect;
+    const elapsed = this.game.time - effect.start;
+    if (!loop && elapsed >= total) return;
+    const frame = rects[frameAt(durations, elapsed, loop, total)];
+    if (!frame) return;
+    const size = Math.max(frame.w, frame.h);
+    const scale = size <= 16 ? 3 : size <= 32 ? 2 : 1;
+    const w = frame.w * scale;
+    const h = frame.h * scale;
+    context.drawImage(picture, frame.x, frame.y, frame.w, frame.h, Math.round(effect.x - w / 2), Math.round(effect.y - h / 2), w, h);
   }
 
   // ————————————————————————————————————————— Oggetti e cattura
@@ -862,10 +859,12 @@ class BattleScene implements Scene {
       }
       return;
     }
-    const background = this.game.world.data.sfondi?.[this.options.background] ?? BACKGROUNDS[this.options.background] ?? BACKGROUNDS.prato!;
+    const projectBackground = this.data.sfondi?.[this.options.background];
+    const background = projectBackground ?? BACKGROUNDS[this.options.background] ?? BACKGROUNDS.prato!;
     drawBackground(context, background);
     const arena = this.game.world.pictures.get(PICTURE_KEYS.background(this.options.background));
-    if (arena && this.data.sfondi?.[this.options.background]?.immagine) drawArena(context, arena, background.cielo.length * 10);
+    if (arena && projectBackground?.quadro) context.drawImage(arena, 0, 0, SCREEN_W, 112);
+    else if (arena && projectBackground?.immagine) drawArena(context, arena, background.cielo.length * 10);
     // Piattaforme.
     const [rim, base, mid, light] = background.piattaforma;
     const enemyX = 176 + this.enemy.offsetX;
@@ -908,10 +907,11 @@ class BattleScene implements Scene {
     const picture = this.game.world.pictures.get(spriteId);
     const info = this.game.world.data.sprite[spriteId];
     if (!picture || !info) return;
-    const w = info.larghezza ?? (info.camminata ? picture.width / 3 : picture.width);
-    const h = info.altezza ?? (info.camminata ? picture.height / 4 : picture.height);
+    const frame = spriteFrame(info, picture, 0, row);
+    if (!frame) return;
+    const { x, y, w, h } = frame;
     const scale = 2;
-    context.drawImage(picture, 0, info.camminata ? row * h : 0, w, h, Math.round(centerX - (w * scale) / 2), bottom - h * scale, w * scale, h * scale);
+    context.drawImage(picture, x, y, w, h, Math.round(centerX - (w * scale) / 2), bottom - h * scale, w * scale, h * scale);
   }
 
   private drawCreature(context: CanvasRenderingContext2D, side: Side, centerX: number, bottom: number, back: boolean) {
@@ -925,9 +925,8 @@ class BattleScene implements Scene {
     if (side.white) picture = silhouette(picture);
     const w = picture.width * side.scale;
     const h = picture.height * side.scale;
-    const breathing = !back && side.scale === 1 ? 0 : 0;
     const x = Math.round(centerX - w / 2 + side.lunge);
-    const y = Math.round(bottom - h + side.offsetY + breathing);
+    const y = Math.round(bottom - h + side.offsetY);
     context.save();
     if (side.offsetY > 0) {
       context.beginPath();
@@ -981,12 +980,6 @@ class BattleScene implements Scene {
 }
 
 const poseCache = new WeakMap<object, Picture[]>();
-
-function frameCount(picture: Picture, animation: FrameAnimationData) {
-  const columns = Math.max(1, Math.floor(picture.width / animation.larghezza));
-  const rows = Math.max(1, Math.floor(picture.height / animation.altezza));
-  return columns * rows;
-}
 
 /** Colori delle particelle che accompagnano un'animazione, secondo il tipo della mossa. */
 function typeStyle(move: MoveData) {
@@ -1059,13 +1052,13 @@ export function drawBackground(context: CanvasRenderingContext2D, background: { 
 }
 
 export function drawBattleTextBox(context: CanvasRenderingContext2D) {
-  context.fillStyle = "#1c2838";
+  context.fillStyle = "#233745";
   context.fillRect(0, 112, SCREEN_W, 48);
-  context.fillStyle = "#c8d0e0";
+  context.fillStyle = "#cad9cb";
   context.fillRect(2, 114, SCREEN_W - 4, 44);
-  context.fillStyle = "#506888";
+  context.fillStyle = "#688e92";
   context.fillRect(3, 115, SCREEN_W - 6, 42);
-  context.fillStyle = "#2c3c58";
+  context.fillStyle = "#355467";
   context.fillRect(5, 117, SCREEN_W - 10, 38);
 }
 

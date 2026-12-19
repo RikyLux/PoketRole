@@ -188,7 +188,7 @@ function ImageDetail({ source, entry, onMoved, onDeleted }: { source: Source; en
   const [zoom, setZoom] = useState(0);
   const [frame, setFrame] = useState<{ w: number; h: number }>();
   const [duration, setDuration] = useState(100);
-  const [target, setTarget] = useState(source === "progetto" ? entry.path : `sprites/gba-source/${entry.path}`);
+  const [target, setTarget] = useState(source === "progetto" ? entry.path : `pacchetti/progetto/libreria/${entry.path}`);
   const wheel = useWheelZoom((update) => setZoom((value) => update(value || 1)));
   const usages = useMemo(() => source === "progetto" ? editor.usages(entry.path) : [], [source, entry.path, editor.version]);
   const size = image ? { width: image.naturalWidth, height: image.naturalHeight } : undefined;

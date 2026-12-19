@@ -41,6 +41,8 @@ export type MoveData = {
   descrizione?: string;
   /** Animazione: "colpo", "fiamma", "foglie", "onda", "lampo", "polvere", "aura". */
   animazione?: string;
+  /** Pacchetto da cui viene la voce (cartella `pacchetti/<id>/`); reimportarlo la sostituisce. */
+  pacchetto?: string;
 };
 
 export type Growth = "veloce" | "medio-veloce" | "medio-lenta" | "lenta";
@@ -62,6 +64,8 @@ export type SpeciesData = {
   descrizione?: string;
   /** Filtro di colore applicato agli sprite (per varianti): rotazione tinta in gradi, saturazione, luminosità. */
   tinta?: { rotazione?: number; saturazione?: number; luminosita?: number };
+  /** Pacchetto da cui viene la voce (cartella `pacchetti/<id>/`); reimportarlo la sostituisce. */
+  pacchetto?: string;
 };
 
 export type ItemData = {
@@ -71,6 +75,8 @@ export type ItemData = {
   prezzo?: number;
   descrizione?: string;
   sprite?: string;
+  /** Pacchetto da cui viene la voce (cartella `pacchetti/<id>/`); reimportarlo la sostituisce. */
+  pacchetto?: string;
 };
 
 export type SpriteData = {
@@ -84,6 +90,8 @@ export type SpriteData = {
   verticale?: boolean;
   /** Durata di ogni fotogramma in millisecondi. */
   durata?: number;
+  /** Pacchetto da cui viene la voce (cartella `pacchetti/<id>/`); reimportarlo la sostituisce. */
+  pacchetto?: string;
 };
 
 export type BattleBackground = {
@@ -92,6 +100,10 @@ export type BattleBackground = {
   piattaforma: string[];
   /** Immagine di un'arena: la fascia superiore fa da sfondo, quella inferiore da terreno. */
   immagine?: string;
+  /** L'immagine occupa tutta la scena sopra il riquadro del dialogo. */
+  quadro?: boolean;
+  /** Pacchetto da cui viene la voce (cartella `pacchetti/<id>/`); reimportarlo la sostituisce. */
+  pacchetto?: string;
 };
 
 /** Animazione a fotogrammi ricavata da un foglio: celle lette da sinistra a destra e dall'alto in basso. */
@@ -104,8 +116,12 @@ export type FrameAnimationData = {
   fotogrammi?: number[];
   /** Durata di ogni fotogramma in millisecondi. */
   durata: number;
+  /** Durate facoltative dei singoli elementi della sequenza. */
+  durate?: number[];
   /** Ricomincia dall'inizio (vero se assente). */
   ciclo?: boolean;
+  /** Pacchetto da cui viene la voce (cartella `pacchetti/<id>/`); reimportarlo la sostituisce. */
+  pacchetto?: string;
 };
 
 export type TypeData = { colore: string };

@@ -22,6 +22,14 @@ const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_PROJECT = resolve(HERE, "../../../assets/borgo-limelume");
 export const DEFAULT_LIBRARY = resolve(HERE, "../../../gba-source");
+/** Radice del repository PoketRole: è la cartella in cui lavora «Chiedi all'AI». */
+export const REPOSITORY = resolve(HERE, "../../..");
+
+/** Collegamento con lo strumento locale Chiedi-AI (chat con Claude o ChatGPT). */
+export type AiOptions = { repository: string; sketches: string };
+
+/** Percorso assoluto con `/`, come lo leggono i motori AI e Chiedi-AI. */
+const slashes = (path: string) => path.replace(/\\/g, "/");
 
 /** Restituisce il percorso assoluto di `path` se resta dentro `root`. */
 function inside(root: string, path: string) {
@@ -94,9 +102,11 @@ async function libraryIndex(root: string) {
  * - `DELETE /api/file?path=<file>` sposta un .png/.tsj nel cestino di `local-data/backup`;
  * - `POST /api/sposta?da=<file>&a=<file>` rinomina o sposta un .png/.tsj;
  * - `GET /libreria/<file>` e `GET /api/libreria` leggono la libreria (sola lettura);
- * - `POST /api/importa?da=<libreria>&a=<progetto>` copia un PNG dalla libreria al progetto.
+ * - `POST /api/importa?da=<libreria>&a=<progetto>` copia un PNG dalla libreria al progetto;
+ * - `GET /api/ai` dice alle pagine dove lavora «Chiedi all'AI» e su che porta risponde;
+ * - `POST /api/schizzo?nome=<testo>` salva il disegno dello studio AI in `local-data/schizzi-ai`.
  */
-export function projectMiddleware(projectRoot: string, backupRoot?: string, libraryRoot?: string) {
+export function projectMiddleware(projectRoot: string, backupRoot?: string, libraryRoot?: string, ai?: AiOptions) {
   const root = resolve(projectRoot);
   const library = libraryRoot ? resolve(libraryRoot) : undefined;
 
@@ -183,6 +193,25 @@ export function projectMiddleware(projectRoot: string, backupRoot?: string, libr
         await rename(source, target);
         return send(response, 200, { ok: true, path: to });
       }
+      if (url.pathname === "/api/ai" && method === "GET") {
+        return send(response, 200, {
+          attivo: Boolean(ai) && process.env.CHIEDI_AI !== "0",
+          porta: Number(process.env.CHIEDI_AI_PORT) || 5199,
+          cartella: ai ? slashes(ai.repository) : "",
+          progetto: slashes(root),
+          schizzi: ai ? slashes(ai.sketches) : "",
+        });
+      }
+      if (url.pathname === "/api/schizzo" && method === "POST") {
+        if (!ai) return send(response, 404, { errore: "Studio AI non configurato." });
+        const data = await body(request);
+        if (!data.subarray(0, 8).equals(PNG_SIGNATURE)) return send(response, 400, { errore: "Il disegno non è un PNG valido." });
+        const name = (url.searchParams.get("nome") ?? "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+        const path = join(ai.sketches, `${stamp()}${name ? `-${name}` : ""}.png`);
+        await mkdir(ai.sketches, { recursive: true });
+        await writeFile(path, data);
+        return send(response, 200, { ok: true, percorso: slashes(path) });
+      }
       if (url.pathname === "/api/importa" && method === "POST") {
         if (!library) return send(response, 404, { errore: "Nessuna libreria configurata." });
         const from = url.searchParams.get("da") ?? "";
@@ -209,14 +238,15 @@ export function projectPlugin(
   projectRoot = process.env.POKETROLE_PROJECT ?? DEFAULT_PROJECT,
   libraryRoot = process.env.POKETROLE_LIBRARY ?? DEFAULT_LIBRARY,
 ): Plugin {
-  const backups = resolve(HERE, "../../../local-data/backup");
+  const backups = resolve(REPOSITORY, "local-data/backup");
+  const ai: AiOptions = { repository: REPOSITORY, sketches: resolve(REPOSITORY, "local-data/schizzi-ai") };
   return {
     name: "poketrole-progetto",
     configureServer(server) {
-      server.middlewares.use(projectMiddleware(projectRoot, backups, libraryRoot));
+      server.middlewares.use(projectMiddleware(projectRoot, backups, libraryRoot, ai));
     },
     configurePreviewServer(server) {
-      server.middlewares.use(projectMiddleware(projectRoot, backups, libraryRoot));
+      server.middlewares.use(projectMiddleware(projectRoot, backups, libraryRoot, ai));
     },
   };
 }

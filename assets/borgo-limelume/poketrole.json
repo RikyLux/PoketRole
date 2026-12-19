@@ -430,35 +430,35 @@
   "sprites": [
     {
       "id": "riva",
-      "image": "sprites/personaggi/riva-fermo.png"
+      "image": "pacchetti/limelume/personaggi/riva-fermo.png"
     },
     {
       "id": "nereo",
-      "image": "sprites/personaggi/nereo-fermo.png"
+      "image": "pacchetti/limelume/personaggi/nereo-fermo.png"
     },
     {
       "id": "alba",
-      "image": "sprites/personaggi/alba-fermo.png"
+      "image": "pacchetti/limelume/personaggi/alba-fermo.png"
     },
     {
       "id": "muscorno",
-      "image": "sprites/creature/muscorno-fronte.png"
+      "image": "pacchetti/limelume/creature/muscorno/fronte.png"
     },
     {
       "id": "muscorno-mappa",
-      "image": "sprites/creature/muscorno-mappa.png"
+      "image": "pacchetti/limelume/creature/muscorno/mappa.png"
     },
     {
       "id": "lanternide",
-      "image": "sprites/creature/lanternide-fronte.png"
+      "image": "pacchetti/limelume/creature/lanternide/fronte.png"
     },
     {
       "id": "lanternide-mappa",
-      "image": "sprites/creature/lanternide-mappa.png"
+      "image": "pacchetti/limelume/creature/lanternide/mappa.png"
     },
     {
       "id": "semi",
-      "image": "sprites/oggetti/semi.png"
+      "image": "pacchetti/limelume/oggetti/semi.png"
     }
   ],
   "content": {

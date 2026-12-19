@@ -1,3 +1,4 @@
+import { loadChiediAI } from "../shared/chiedi-ai.ts";
 import { createCreature } from "../shared/rules.ts";
 import { parseDirection } from "../shared/tiled.ts";
 import { battle } from "./battle.ts";
@@ -11,6 +12,9 @@ import { SCREEN_H, SCREEN_W } from "./ui.ts";
 import { loadWorld } from "./world.ts";
 
 const canvas = document.getElementById("schermo") as HTMLCanvasElement;
+
+// Tasto destro → «Chiedi all'AI» (solo se lo strumento locale Chiedi-AI è avviato).
+void loadChiediAI("PoketRole · Gioco");
 
 function resize() {
   const help = document.getElementById("aiuto");

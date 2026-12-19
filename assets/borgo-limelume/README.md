@@ -20,14 +20,27 @@ Per un altro foglio autorizzato, il Tileset Editor di Porymap importa grafiche i
 ## Mappa e atlante per Tiled
 
 - Apri [borgo-limelume.tmj](tiled/borgo-limelume.tmj) in Tiled. La mappa usa livelli per terreno, dettagli, personaggi, chiome e tetti, con un livello collisioni nascosto.
-- Aggiungi [limelume.tsj](tiled/limelume.tsj) a una mappa da 16 × 16 px. Il file usa [limelume.png](tiled/limelume.png), un atlante a 12 colonne con margine e spaziatura a zero.
+- Aggiungi [limelume.tsj](pacchetti/limelume/tileset/limelume.tsj) a una mappa da 16 × 16 px. Il file usa [limelume.png](pacchetti/limelume/tileset/limelume.png), un atlante a 12 colonne con margine e spaziatura a zero.
 - [Anteprima della mappa](anteprima-mappa.png) e [anteprima degli sprite](anteprima-sprite.png) sono ingrandite senza interpolazione.
 
 ## Sprite
 
-- [Personaggi](sprites/personaggi) — Riva, Nereo e Alba. Ogni striscia ha celle da 16 × 24 px. Le righe, dall’alto, mostrano giù, sinistra, destra e su. Ogni riga contiene la posa ferma e due pose di camminata.
-- [Creature](sprites/creature) — Muscorno e Lanternide. Ognuna ha una posa frontale e una posteriore da 48 × 48 px e uno sprite da mappa da 16 × 16 px.
-- [Oggetto](sprites/oggetti/semi.png) — Semi di lime, 16 × 16 px.
+- [Personaggi](pacchetti/limelume/personaggi) — Riva, Nereo e Alba. Ogni striscia ha celle da 16 × 24 px. Le righe, dall’alto, mostrano giù, sinistra, destra e su. Ogni riga contiene la posa ferma e due pose di camminata.
+- [Creature](pacchetti/limelume/creature) — Muscorno e Lanternide. Ognuna ha una posa frontale e una posteriore da 48 × 48 px e uno sprite da mappa da 16 × 16 px.
+- [Oggetto](pacchetti/limelume/oggetti/semi.png) — Semi di lime, 16 × 16 px.
+
+## Grafica del gioco web
+
+I pacchetti [Limelume](pacchetti/limelume) e [Arcipelago](pacchetti/arcipelago) contengono atlanti, sprite direzionali, pose di lotta, icone, scenari ed effetti. Il database [gioco.json](gioco.json) collega le risorse alle 87 mappe. Nella pagina Risorse puoi selezionare un atlante sotto **Tileset**, oppure passare a **Animazioni** per ordinare i fotogrammi e impostare le durate in millisecondi. Con l'anteprima in pausa puoi impostare la durata del singolo fotogramma.
+
+Dalla radice del repository puoi rigenerare le immagini con Python e Pillow.
+
+```powershell
+python -B tools/pixel-art/redraw.py
+python -B tools/pacchetti/verifica.py
+```
+
+Il generatore ridisegna i PNG dei due pacchetti nelle posizioni definite dai manifesti. Gli ID delle tile restano quelli delle mappe. Il comando `mondo.py` applica la stessa grafica quando rigenera Arcipelago.
 
 ## Demo in PoketRole
 

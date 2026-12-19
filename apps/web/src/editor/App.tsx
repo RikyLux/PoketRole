@@ -4,8 +4,10 @@
  * della mappa, pannello delle proprietà a destra e barra di stato in basso.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { AiButton, AiStudio, type AiBackground, type AiKind } from "../shared/ai-studio.tsx";
+import { loadChiediAI } from "../shared/chiedi-ai.ts";
 import { TILE, getString, objectCell } from "../shared/tiled.ts";
-import { MARGIN_X, MARGIN_Y, MapCanvas, eventStyle, hoverListeners } from "./MapCanvas.tsx";
+import { MARGIN_X, MARGIN_Y, MapCanvas, eventStyle, hoverListeners, renderMap } from "./MapCanvas.tsx";
 import {
   ConnectionsPanel, EncountersPanel, EventPanel, HeaderPanel, MapList, NewMapDialog, TilePanel, TilesetView, ToolPanel,
 } from "./panels.tsx";
@@ -53,7 +55,81 @@ async function playHere() {
   window.open(url, "poketrole-prova");
 }
 
-function Toolbar() {
+const AI_APP = "PoketRole · Editor mappe";
+
+/** La mappa aperta a grandezza reale (16 px per cella), come sfondo da disegnare nello studio AI. */
+function mapPicture() {
+  const doc = store.current;
+  if (!doc) return undefined;
+  const full = document.createElement("canvas");
+  full.width = (doc.map.width + MARGIN_X * 2) * TILE;
+  full.height = (doc.map.height + MARGIN_Y * 2) * TILE;
+  const grid = store.grid;
+  store.grid = false; // la griglia la disegna lo studio
+  try {
+    renderMap(full.getContext("2d")!, doc, 0, {});
+  } finally {
+    store.grid = grid;
+  }
+  const crop = document.createElement("canvas");
+  crop.width = doc.map.width * TILE;
+  crop.height = doc.map.height * TILE;
+  crop.getContext("2d")!.drawImage(full, MARGIN_X * TILE, MARGIN_Y * TILE, crop.width, crop.height, 0, 0, crop.width, crop.height);
+  return crop;
+}
+
+function aiBackgrounds(): AiBackground[] {
+  const doc = store.current;
+  if (!doc) return [];
+  return [{
+    id: "mappa",
+    label: `Mappa aperta (${doc.id})`,
+    draw: mapPicture,
+    note: `la mappa «${doc.id}» (${doc.path}) a grandezza reale, 16 px = 1 cella, l'angolo in alto a sinistra è la cella (0, 0)`,
+  }];
+}
+
+/** Dove si trova l'utente nell'editor: lo riceve l'AI insieme alla richiesta. */
+function aiContext() {
+  const doc = store.current;
+  const lines = ["Pagina: editor delle mappe di PoketRole (apps/web/src/editor)."];
+  if (doc) {
+    const layer = store.activeTileLayer(doc);
+    lines.push(`Mappa aperta: «${getString(doc.map, "nome") || doc.id}», id ${doc.id}, file ${doc.path} (nella cartella del progetto), ${doc.map.width}×${doc.map.height} celle.`);
+    lines.push(`Tileset della mappa: ${doc.map.tilesets.map((item) => item.source ?? item.name ?? `firstgid ${item.firstgid}`).join(", ")}.`);
+    lines.push(`Scheda: ${store.tab}${layer ? `, livello attivo «${layer.name}»` : ""}.`);
+    const selected = store.selected();
+    if (selected) {
+      const cell = objectCell(selected);
+      const props = (selected.properties ?? []).map((item) => `${item.name}=${JSON.stringify(item.value)}`).join(", ").slice(0, 600);
+      lines.push(`Evento selezionato: ${selected.type} «${selected.name}» (id ${selected.id}) nella cella (${cell.x}, ${cell.y})${props ? `: ${props}` : ""}.`);
+    } else if (store.cursorCell) {
+      lines.push(`Cella selezionata: (${store.cursorCell.x}, ${store.cursorCell.y}).`);
+    }
+    if (store.lastRect && store.lastRect.w * store.lastRect.h > 1) {
+      const rect = store.lastRect;
+      lines.push(`Ultima area scelta: da (${rect.x}, ${rect.y}), ${rect.w}×${rect.h} celle.`);
+    }
+  }
+  lines.push(`Mappe del gioco: ${store.data.mappe.length} in gioco.json; sprite: ${Object.keys(store.data.sprite ?? {}).length}; animazioni: ${Object.keys(store.data.animazioni ?? {}).length}.`);
+  return lines.join("\n");
+}
+
+/** Prima dell'AI: salva, perché l'AI legge e scrive i file sul disco. */
+async function saveBeforeAi() {
+  if (store.dirtyCount === 0) return true;
+  if (!window.confirm(`Ci sono ${store.dirtyCount} modifiche non salvate e l'AI lavora sui file sul disco. Salvare prima di continuare?`)) return false;
+  await store.saveAll();
+  return store.dirtyCount === 0;
+}
+
+function aiKindForTab(): AiKind {
+  if (store.tab === "eventi") return "eventi";
+  if (store.tab === "tileset") return "tile";
+  return "mappa";
+}
+
+function Toolbar({ onAi }: { onAi: () => void }) {
   const editor = useStore();
   const doc = editor.current;
   const dirty = editor.dirtyCount;
@@ -86,6 +162,9 @@ function Toolbar() {
         <button onClick={() => zoom(1)} title="Ingrandisci (Ctrl+rotella)">+</button>
       </div>
       <div className="spazio" />
+      <div className="gruppo">
+        <AiButton onClick={onAi} />
+      </div>
       <div className="gruppo">
         <button onClick={() => void playHere()} disabled={!doc} title="Apre il gioco su questa mappa, nella cella selezionata">▶ Prova qui</button>
         <a className="bottone" href="./index.html">Gioco</a>
@@ -279,9 +358,11 @@ function useShortcuts() {
 
 export function App() {
   const editor = useStore();
+  const [ai, setAi] = useState<{ open: boolean; kind?: AiKind }>({ open: false });
   useShortcuts();
   useEffect(() => {
     void store.load();
+    void loadChiediAI(AI_APP);
   }, []);
 
   if (editor.error) {
@@ -298,7 +379,7 @@ export function App() {
   const hasSide = editor.tab !== "incontri";
   return (
     <div className="editor">
-      <Toolbar />
+      <Toolbar onAi={() => setAi({ open: true, kind: ai.kind ?? aiKindForTab() })} />
       <div className={`corpo${hasSide ? "" : " senza-destra"}`}>
         <aside className="sinistra"><MapList /></aside>
         <main className="centro">
@@ -309,6 +390,17 @@ export function App() {
       </div>
       <StatusBar />
       <NewMapDialog />
+      {ai.kind && (
+        <AiStudio
+          open={ai.open}
+          app={AI_APP}
+          kind={ai.kind}
+          backgrounds={aiBackgrounds()}
+          context={aiContext}
+          beforeSend={saveBeforeAi}
+          onClose={() => setAi({ ...ai, open: false })}
+        />
+      )}
     </div>
   );
 }

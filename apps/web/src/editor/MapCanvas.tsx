@@ -1,6 +1,7 @@
+import { FACING_ROW, spriteFrame } from "../shared/animation.ts";
 import { useEffect, useRef, useState } from "react";
 import {
-  FLIP_MASK, TILE, getProp, getString, joinPath, layerRole, objectCell, readBorder, readConnections, tileBehavior,
+  FLIP_MASK, TILE, getProp, getString, joinPath, layerRole, objectCell, readBorder, readConnections, tileBehavior, parseDirection,
   type TiledObject,
 } from "../shared/tiled.ts";
 import { drawTile, tilesetFor } from "../game/world.ts";
@@ -49,27 +50,30 @@ function drawLayers(context: CanvasRenderingContext2D, doc: MapDoc, ox: number, 
   context.globalAlpha = 1;
 }
 
-function drawEvent(context: CanvasRenderingContext2D, doc: MapDoc, object: TiledObject, x: number, y: number, alpha: number) {
+function drawEvent(context: CanvasRenderingContext2D, doc: MapDoc, object: TiledObject, x: number, y: number, alpha: number, time: number) {
   const style = eventStyle(object.type);
   const px = x * TILE;
   const py = y * TILE;
   context.globalAlpha = alpha;
   let drawn = false;
-  if (object.gid) {
-    const tilesets = store.tilesetsOf(doc);
-    const gid = object.gid & FLIP_MASK;
-    if (tilesetFor(tilesets, gid)) {
-      drawTile(context, tilesets, gid, px, py, 0);
+  const gid = object.gid ? object.gid & FLIP_MASK : 0;
+  const tilesets = store.tilesetsOf(doc);
+  const tileset = gid ? tilesetFor(tilesets, gid) : undefined;
+  const tile = tileset?.tiles.get(gid - tileset.firstgid);
+  const spriteId = getString(object, "sprite") || getString(tile, "ID") || getString(tile, "sprite");
+  const sprite = spriteId ? store.data.sprite?.[spriteId] : undefined;
+  const picture = sprite ? store.pictures.get(sprite.immagine) : undefined;
+  if (sprite && picture) {
+    const row = FACING_ROW[parseDirection(getProp(object, "direzione"), "giu")];
+    const frame = spriteFrame(sprite, picture, time, row);
+    if (frame) {
+      const { x, y, w, h } = frame;
+      context.drawImage(picture, x, y, w, h, px + Math.floor((TILE - w) / 2), py + TILE - h, w, h);
       drawn = true;
     }
   }
-  const spriteId = getString(object, "sprite");
-  const sprite = spriteId ? store.data.sprite?.[spriteId] : undefined;
-  const picture = sprite ? store.pictures.get(sprite.immagine) : undefined;
-  if (!drawn && sprite && picture) {
-    const w = sprite.larghezza || TILE;
-    const h = sprite.altezza || TILE;
-    context.drawImage(picture, 0, 0, w, h, px + (TILE - w) / 2, py + TILE - h, w, h);
+  if (!drawn && tileset && object.gid) {
+    drawTile(context, tilesets, object.gid, px, py, time);
     drawn = true;
   }
   if (!drawn) {
@@ -223,7 +227,7 @@ export function renderMap(context: CanvasRenderingContext2D, doc: MapDoc, time: 
     const alpha = store.tab === "eventi" ? 1 : 0.7;
     for (const object of store.objects(doc)) {
       const cell = objectCell(object);
-      drawEvent(context, doc, object, cell.x + MARGIN_X, cell.y + MARGIN_Y, alpha);
+      drawEvent(context, doc, object, cell.x + MARGIN_X, cell.y + MARGIN_Y, alpha, time);
     }
     const selected = store.selected();
     if (selected && store.tab === "eventi") {

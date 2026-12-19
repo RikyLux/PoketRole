@@ -8,9 +8,9 @@ export const SCREEN_H = 160;
 export type FrameStyle = "normale" | "lotta" | "cartello";
 
 const FRAMES: Record<FrameStyle, { outline: string; border: string; light: string; fill: string }> = {
-  normale: { outline: "#384850", border: "#8ca8c8", light: "#d8e8f8", fill: "#f8f8f8" },
-  lotta: { outline: "#283040", border: "#5870a0", light: "#a8b8d8", fill: "#f8f8f8" },
-  cartello: { outline: "#503818", border: "#b08850", light: "#e8d0a0", fill: "#f8f0e0" },
+  normale: { outline: "#263746", border: "#638b8d", light: "#a8c9bc", fill: "#fcf4da" },
+  lotta: { outline: "#263746", border: "#49697b", light: "#9bbdc2", fill: "#fcf4da" },
+  cartello: { outline: "#513a36", border: "#a97452", light: "#e9c28d", fill: "#fff1d2" },
 };
 
 /** Riquadro con cornice in stile GBA: contorno scuro, doppio bordo chiaro e angoli smussati. */

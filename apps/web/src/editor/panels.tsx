@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BEHAVIORS, DIRECTIONS, TILE, getProp, getString, layerRole, objectCell, placeObject, readBorder, readConnections,
-  readEncounters, setProp, tileBehavior, type Connection, type Direction, type EncounterSlot, type TiledObject,
+  readEncounters, setProp, tileBehavior, tileRect, type Connection, type Direction, type EncounterSlot, type TiledObject,
 } from "../shared/tiled.ts";
 import { checkScript, SCRIPT_COMMANDS } from "../shared/script-syntax.ts";
 import { EVENT_STYLE, eventStyle, tilesetLabel } from "./MapCanvas.tsx";
@@ -209,7 +209,10 @@ export function Palette() {
     context.imageSmoothingEnabled = false;
     context.fillStyle = "#2a2d35";
     context.fillRect(0, 0, element.width, element.height);
-    context.drawImage(tileset.image, 0, 0);
+    for (let id = 0; id < tileset.data.tilecount; id++) {
+      const { x, y, w, h } = tileRect(tileset.data, id);
+      context.drawImage(tileset.image, x, y, w, h, (id % columns) * TILE, Math.floor(id / columns) * TILE, TILE, TILE);
+    }
     // timbro attuale
     const stamp = editor.stamp;
     const ids = stamp.cells.filter((cell): cell is NonNullable<StampCell> => !!cell && cell.tileset === tileset.key).map((cell) => cell.id);
@@ -652,7 +655,7 @@ export function HeaderPanel() {
         <PropSelect owner={map} name="musica" options={MUSIC.filter(Boolean).map((value) => ({ value, label: value }))} empty="(nessuna)" />
       </Row>
       <Row label="Sfondo lotta">
-        <PropSelect owner={map} name="sfondo_lotta" options={BATTLE_BACKGROUNDS.map((value) => ({ value, label: value }))} empty="prato" />
+        <PropSelect owner={map} name="sfondo_lotta" options={[...new Set([...BATTLE_BACKGROUNDS, ...Object.keys(editor.data.sfondi ?? {})])].map((value) => ({ value, label: value }))} empty="prato" />
       </Row>
       <Row label="Mostra nome" hint="Il cartello col nome compare entrando nella mappa"><PropBool owner={map} name="mostra_nome" fallback /></Row>
       <Row label="Colore fondo">
@@ -989,7 +992,7 @@ export function NewMapDialog() {
         </Row>
         <Row label="Sfondo lotta">
           <select value={form.background} onChange={(event) => setForm({ ...form, background: event.target.value })}>
-            {BATTLE_BACKGROUNDS.map((value) => <option key={value} value={value}>{value}</option>)}
+            {[...new Set([...BATTLE_BACKGROUNDS, ...Object.keys(editor.data.sfondi ?? {})])].map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
         </Row>
         <div className="titolo-sezione piccolo">Tileset</div>

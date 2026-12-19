@@ -317,8 +317,6 @@ def gallery(world: World, slug, host, pool, captions, people=(), w=20, h=12, pre
     m, rng, anchors = world.interior(slug, host, w=w, h=h, furnish=False)
     for x in range(1, w - 1):
         picture = world.next(prefix, pool)
-        if pool is world.scenes:
-            world.used_scenes.add(picture)
         m.event(f"{prefix}-{x}", "cartello", x, 1, script=f"immagine {picture}\ndici {rng.choice(captions)}\ntogli_immagine")
     # Vetrine al centro con altre immagini su entrambi i lati.
     objects = m.atlas.cells_of("O")
@@ -760,9 +758,14 @@ def link_limelume():
     events = layers["Personaggi ed eventi"]["objects"]
     events[:] = [e for e in events if e["name"] not in ("varco-arcipelago", "dal-varco", "cartello-varco")]
     used = {(int(e["x"] // T), int((e["y"] - (T if e.get("gid") else 0)) // T)) for e in events}
-    tileset = json.loads((GAME / "tiled" / "limelume.tsj").read_text(encoding="utf-8"))
-    blocking = {t["id"] + 1 for t in tileset.get("tiles", []) for p in t.get("properties", [])
-                if (p["name"] == "collisione" and p["value"]) or (p["name"] == "Elemento" and str(p["value"]).startswith(("fiume", "acqua")))}
+    # Tessere che bloccano, lette dai tileset citati dalla mappa (ovunque si trovino).
+    blocking = set()
+    for ref in data["tilesets"]:
+        if not ref.get("source"):
+            continue
+        tileset = json.loads((path.parent / ref["source"]).resolve().read_text(encoding="utf-8"))
+        blocking |= {t["id"] + ref["firstgid"] for t in tileset.get("tiles", []) for p in t.get("properties", [])
+                     if (p["name"] == "collisione" and p["value"]) or (p["name"] == "Elemento" and str(p["value"]).startswith(("fiume", "acqua")))}
 
     def free(x, y):
         k = y * w + x

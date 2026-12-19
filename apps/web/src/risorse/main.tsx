@@ -1,6 +1,8 @@
 /** Pagina Risorse: gestione di tileset, animazioni, sprite e immagini del progetto. */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { AiButton, AiStudio, type AiKind } from "../shared/ai-studio.tsx";
+import { loadChiediAI } from "../shared/chiedi-ai.ts";
 import { AnimationsTab } from "./animazioni.tsx";
 import { ImagesTab, LibraryTab } from "./immagini.tsx";
 import { SpriteTab } from "./sprite.tsx";
@@ -16,13 +18,35 @@ const TABS: { id: Tab; label: string; count: () => number | string }[] = [
   { id: "libreria", label: "Libreria GBA", count: () => store.library ? store.library.files.length : "" },
 ];
 
+const AI_APP = "PoketRole · Risorse";
+const AI_KIND: Record<Tab, AiKind> = { tileset: "tile", animazioni: "animazione", sprite: "sprite", immagini: "altro", libreria: "altro" };
+
+/** Dove si trova l'utente nella pagina Risorse: lo riceve l'AI insieme alla richiesta. */
+function aiContext() {
+  const focus = store.focus && store.focus.tab === store.tab ? JSON.stringify(store.focus) : "";
+  return [
+    "Pagina: gestione delle risorse di PoketRole (apps/web/src/risorse): tileset, animazioni, sprite e immagini.",
+    `Scheda aperta: ${store.tab}${focus ? ` (${focus})` : ""}.`,
+    `Sprite in gioco.json: ${Object.keys(store.game.sprite ?? {}).length}; animazioni: ${Object.keys(store.game.animazioni ?? {}).length}; tileset: ${[...store.tilesets.keys()].join(", ")}.`,
+  ].join("\n");
+}
+
+async function saveBeforeAi() {
+  if (!store.dirtyCount) return true;
+  if (!window.confirm(`Ci sono ${store.dirtyCount} modifiche non salvate e l'AI lavora sui file sul disco. Salvare prima di continuare?`)) return false;
+  await store.saveAll();
+  return !store.dirtyCount;
+}
+
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 function App() {
   const editor = useStore();
+  const [ai, setAi] = useState<{ open: boolean; kind?: AiKind }>({ open: false });
 
   useEffect(() => {
     void editor.load();
+    void loadChiediAI(AI_APP);
     const key = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey)) return;
       const letter = event.key.toLowerCase();
@@ -69,6 +93,7 @@ function App() {
         <button className={editor.dirtyCount ? "primario" : ""} disabled={!editor.dirtyCount} onClick={() => editor.saveAll()} title="Salva (Ctrl+S)">
           Salva{editor.dirtyCount ? ` (${editor.dirtyCount})` : ""}
         </button>
+        <AiButton onClick={() => setAi({ open: true, kind: ai.kind ?? AI_KIND[editor.tab] })} />
         <a className="bottone" href="./editor.html">Editor mappe</a>
         <a className="bottone" href="./index.html">Gioca</a>
       </header>
@@ -84,6 +109,9 @@ function App() {
         <span className="spazio" />
         <span className="nota">{editor.root}</span>
       </footer>
+      {ai.kind && (
+        <AiStudio open={ai.open} app={AI_APP} kind={ai.kind} context={aiContext} beforeSend={saveBeforeAi} onClose={() => setAi({ ...ai, open: false })} />
+      )}
     </div>
   );
 }

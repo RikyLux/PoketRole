@@ -32,6 +32,16 @@ Per provare una modifica, salva da Porymap, ferma il server con **Ctrl+C** e ril
 
 Puoi anche passare il percorso di un progetto direttamente a `npm.cmd run play --` per quella sessione.
 
+## Crea con l'AI
+
+L'editor, la pagina Risorse e il gioco si collegano a **Chiedi all'AI**, lo strumento locale nella cartella `Chiedi-AI` accanto a PoketRole. Lo strumento apre una chat con Claude (Claude Code) o ChatGPT (Codex CLI) usando gli account di questo PC. Se il suo server non è attivo, le pagine funzionano come prima.
+
+- **✦ AI** nella barra dell'editor e delle Risorse apre lo studio. Scegli cosa creare (mappa, eventi, sprite, animazione, tile), descrivilo e disegnalo. Puoi disegnare sopra la mappa aperta o su un'immagine incollata con Ctrl+V. **Apri la chat** salva il disegno in `local-data/schizzi-ai/` e apre la chat già compilata. Lì scegli il motore e premi Invio. **Copia** mette la richiesta negli appunti, per incollarla in un'altra sessione.
+- Con il **tasto destro** su qualsiasi elemento compare «Chiedi all'AI», con l'elemento come contesto. Maiusc + tasto destro mostra il menu del browser.
+- L'AI scrive i file del progetto seguendo [la guida per l'AI](docs/GUIDA-AI.md). Al termine ricarica la pagina (F5) per vedere il risultato.
+
+Funziona con `npm.cmd run dev` (editor su `http://127.0.0.1:5180/editor.html`) e con `npm.cmd run play`. `CHIEDI_AI=0` lo disattiva, `CHIEDI_AI_PORT` cambia la porta (predefinita 5199).
+
 ## Verifiche
 
 ```sh

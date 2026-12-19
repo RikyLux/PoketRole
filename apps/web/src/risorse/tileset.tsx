@@ -1,19 +1,12 @@
 /** Scheda Tileset: elenco, atlante con selezione, proprietà delle tile, creazione e sostituzione dell'immagine. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BEHAVIORS, getProp, getString, joinPath, relativePath, setProp, tileBehavior, type TiledTile, type TiledTileset } from "../shared/tiled.ts";
+import { BEHAVIORS, getProp, getString, joinPath, relativePath, setProp, tileBehavior, tileRect, type TiledTile, type TiledTileset } from "../shared/tiled.ts";
 import { Empty, Field, Modal, NumberInput, Pixel, UploadButton, ZoomControl, frameAt, useClock, useImage, useWheelZoom } from "./common.tsx";
 import { AssetStore, baseName, imageSize, isPng, loadImage, slug, stem, store, useStore, type TilesetDoc } from "./store.ts";
 
 // ———————————————————————————————————————————— Geometria
 
-export function tileRect(data: TiledTileset, id: number) {
-  const columns = Math.max(1, data.columns || 1);
-  const margin = data.margin ?? 0;
-  const spacing = data.spacing ?? 0;
-  const tw = data.tilewidth || 16;
-  const th = data.tileheight || 16;
-  return { x: margin + (id % columns) * (tw + spacing), y: margin + Math.floor(id / columns) * (th + spacing), w: tw, h: th };
-}
+export { tileRect } from "../shared/tiled.ts";
 
 export function tilesetImage(doc: TilesetDoc) {
   return doc.data.image ? joinPath(doc.path, doc.data.image) : undefined;
@@ -319,7 +312,7 @@ function CollectionGrid({ doc, selected, onSelect, zoom }: { doc: TilesetDoc; se
       ))}
       <div className="carta aggiungi">
         <UploadButton label="+ Aggiungi immagini" multiple onFiles={async (files) => {
-          const folder = tiles[0]?.image ? joinPath(doc.path, tiles[0].image).split("/").slice(0, -1).join("/") : "sprites";
+          const folder = tiles[0]?.image ? joinPath(doc.path, tiles[0].image).split("/").slice(0, -1).join("/") : "pacchetti/progetto/personaggi";
           for (const file of files) {
             const target = `${folder}/${file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}`;
             const exists = editor.files.includes(target);
@@ -530,7 +523,7 @@ function NewTilesetDialog({ initialImage, onClose, onCreated }: { initialImage: 
   const [tile, setTile] = useState({ w: 16, h: 16, margin: 0, spacing: 0 });
   const [size, setSize] = useState<{ width: number; height: number }>();
   const id = slug(name) || "tileset";
-  const target = `tiled/${id}.tsj`;
+  const target = `pacchetti/progetto/tileset/${id}.tsj`;
   const exists = editor.tilesets.has(target) || editor.files.includes(target);
 
   useEffect(() => {
@@ -580,7 +573,7 @@ function NewTilesetDialog({ initialImage, onClose, onCreated }: { initialImage: 
           <button className="primario" disabled={!valid || editor.busy} onClick={async () => {
             let source = image;
             if (kind === "atlante" && upload) {
-              source = `tiled/${upload.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}`;
+              source = `pacchetti/progetto/tileset/${upload.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}`;
               const overwrite = editor.files.includes(source);
               if (overwrite && !confirm(`${source} esiste già. Sostituirlo?`)) return;
               if (!await editor.upload(source, upload, overwrite)) return;

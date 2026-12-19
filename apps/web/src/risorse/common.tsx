@@ -1,9 +1,11 @@
 /** Componenti condivisi della pagina Risorse: anteprime pixel, lettore di fotogrammi, scelta file, dialoghi. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { FACING_ROW, WALK_CYCLE, frameAt, frameDuration, spriteFrame, type FrameRect } from "../shared/animation.ts";
 import type { SpriteData } from "../shared/data.ts";
 import { isPng, loadImage, store, useStore } from "./store.ts";
 
-export type Rect = { x: number; y: number; w: number; h: number };
+export { frameAt, gridCells } from "../shared/animation.ts";
+export type Rect = FrameRect;
 
 export function useImage(url: string | undefined) {
   const [image, setImage] = useState<HTMLImageElement>();
@@ -21,68 +23,51 @@ export function useImage(url: string | undefined) {
   return { image, failed };
 }
 
+const clockListeners = new Set<(time: number) => void>();
+let clockFrame = 0;
+
+function tickClock(time: number) {
+  for (const listener of clockListeners) listener(time);
+  clockFrame = clockListeners.size ? requestAnimationFrame(tickClock) : 0;
+}
+
+function subscribeClock(listener: (time: number) => void) {
+  clockListeners.add(listener);
+  if (!clockFrame) clockFrame = requestAnimationFrame(tickClock);
+  return () => {
+    clockListeners.delete(listener);
+    if (!clockListeners.size) {
+      cancelAnimationFrame(clockFrame);
+      clockFrame = 0;
+    }
+  };
+}
+
 /** Tempo corrente in ms, aggiornato a ogni fotogramma mentre `active` è vero. */
 export function useClock(active = true) {
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
     if (!active) return;
-    let frame = 0;
-    const tick = (time: number) => {
-      setNow(time);
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return subscribeClock(setNow);
   }, [active]);
   return now;
 }
 
-/** Indice del fotogramma da mostrare al tempo `time`. */
-export function frameAt(durations: number[], time: number, loop = true) {
-  const total = durations.reduce((sum, value) => sum + Math.max(1, value), 0);
-  if (!total) return 0;
-  let t = loop ? time % total : Math.min(time, total - 1);
-  for (let index = 0; index < durations.length; index++) {
-    const duration = Math.max(1, durations[index]!);
-    if (t < duration) return index;
-    t -= duration;
-  }
-  return durations.length - 1;
-}
-
-/** Celle di un foglio a griglia lette da sinistra a destra e dall'alto in basso. */
-export function gridCells(width: number, height: number, frameW: number, frameH: number): Rect[] {
-  if (frameW < 1 || frameH < 1) return [];
-  const columns = Math.max(1, Math.floor(width / frameW));
-  const rows = Math.max(1, Math.floor(height / frameH));
-  const cells: Rect[] = [];
-  for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) cells.push({ x: x * frameW, y: y * frameH, w: frameW, h: frameH });
-  return cells;
-}
-
 export const FACINGS = [
-  { id: "giu", label: "Giù", row: 0 },
-  { id: "sinistra", label: "Sinistra", row: 1 },
-  { id: "destra", label: "Destra", row: 2 },
-  { id: "su", label: "Su", row: 3 },
+  { id: "giu", label: "Giù", row: FACING_ROW.giu },
+  { id: "sinistra", label: "Sinistra", row: FACING_ROW.sinistra },
+  { id: "destra", label: "Destra", row: FACING_ROW.destra },
+  { id: "su", label: "Su", row: FACING_ROW.su },
 ] as const;
 
-/** Rettangoli e durate da riprodurre per uno sprite di gioco.json (come li disegna il gioco). */
-export function spriteFrames(sprite: SpriteData, image: { width: number; height: number }, row = 0): { rects: Rect[]; durations: number[] } {
-  if (sprite.camminata) {
-    const w = sprite.larghezza ?? image.width / 3;
-    const h = sprite.altezza ?? image.height / 4;
-    // passo 1, fermo, passo 2, fermo — come il gioco durante la camminata
-    return { rects: [1, 0, 2, 0].map((column) => ({ x: column * w, y: row * h, w, h })), durations: [140, 140, 140, 140] };
-  }
-  if (sprite.fotogrammi && sprite.fotogrammi > 1) {
-    const count = sprite.fotogrammi;
-    const w = sprite.larghezza ?? (sprite.verticale ? image.width : image.width / count);
-    const h = sprite.altezza ?? (sprite.verticale ? image.height / count : image.height);
-    const rects = Array.from({ length: count }, (_, index) => sprite.verticale ? { x: 0, y: index * h, w, h } : { x: index * w, y: 0, w, h });
-    return { rects, durations: rects.map(() => sprite.durata ?? 150) };
-  }
-  return { rects: [{ x: 0, y: 0, w: sprite.larghezza ?? image.width, h: sprite.altezza ?? image.height }], durations: [1000] };
+export function spriteFrames(sprite: SpriteData, image: { width: number; height: number }, row = 0) {
+  const first = spriteFrame(sprite, image);
+  const duration = sprite.camminata ? 1000 * 8 / 60 : frameDuration(sprite.durata ?? 200);
+  const count = first ? Math.min(sprite.fotogrammi ?? 1, Math.floor(sprite.verticale ? image.height / first.h : image.width / first.w)) : 0;
+  const rects = sprite.camminata
+    ? WALK_CYCLE.flatMap((column) => spriteFrame(sprite, image, 0, row, column) ?? [])
+    : Array.from({ length: count }, (_, index) => spriteFrame(sprite, image, (index + 0.5) * duration)!).filter(Boolean);
+  return { rects, durations: rects.map(() => duration) };
 }
 
 /** Riproduce una sequenza di ritagli della stessa immagine. */
@@ -101,16 +86,43 @@ export function FramePlayer({ url, rects, durations, scale = 3, playing = true, 
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { image, failed } = useImage(url);
-  const start = useRef(performance.now());
-  const now = useClock(playing && frame === undefined && rects.length > 1);
-  const index = frame ?? (rects.length > 1 ? frameAt(durations, now - start.current, loop) : 0);
+  const [visible, setVisible] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const elapsed = useRef(0);
+  const durationKey = durations.join(",");
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element || failed) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry?.isIntersecting ?? false));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [failed]);
+  useEffect(() => {
+    elapsed.current = 0;
+    setCurrent(0);
+  }, [url, rects.length]);
+  useEffect(() => {
+    if (!visible || !playing || frame !== undefined || rects.length < 2) return;
+    const timing = durationKey.split(",").map(Number);
+    const total = timing.reduce((sum, duration) => sum + frameDuration(duration), 0);
+    let previous = performance.now();
+    let activeFrame = frameAt(timing, elapsed.current, loop, total);
+    setCurrent(activeFrame);
+    return subscribeClock((now) => {
+      elapsed.current += Math.max(0, now - previous);
+      previous = now;
+      const next = frameAt(timing, elapsed.current, loop, total);
+      if (next !== activeFrame) {
+        activeFrame = next;
+        setCurrent(next);
+      }
+    });
+  }, [durationKey, frame, loop, playing, rects.length, url, visible]);
+  const index = frame ?? current;
   const rect = rects[Math.min(index, rects.length - 1)];
   const width = Math.max(1, ...rects.map((item) => item.w));
   const height = Math.max(1, ...rects.map((item) => item.h));
   const zoom = maxSize ? Math.max(1, Math.min(scale, Math.floor(maxSize / Math.max(width, height)))) : scale;
-  useEffect(() => {
-    start.current = performance.now();
-  }, [url, rects.length]);
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
@@ -201,7 +213,7 @@ export function UploadButton({ label, onFiles, multiple, className }: { label: s
 }
 
 /** Campo per scegliere un PNG del progetto, con anteprima e caricamento di un nuovo file. */
-export function ImageSelect({ value, onChange, folder = "sprites" }: { value: string; onChange: (path: string) => void; folder?: string }) {
+export function ImageSelect({ value, onChange, folder = "pacchetti/progetto/immagini" }: { value: string; onChange: (path: string) => void; folder?: string }) {
   const editor = useStore();
   const images = editor.files.filter(isPng);
   const id = useRef(`immagini-${Math.random().toString(36).slice(2)}`).current;

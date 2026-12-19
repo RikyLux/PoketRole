@@ -3,14 +3,15 @@
 Uso, dalla radice del repository (dopo organizza.py):
     python tools/gba-assets/mondo.py
 
-Cosa produce, dentro assets/borgo-limelume:
-- gba/…                  copie RGBA delle immagini usate (indice 0 della palette → trasparente);
-- tiled/gba/tileset/…    un atlante Tiled per ogni foglio di ambienti, più animazioni e impronte;
-- tiled/gba/*.tmj        una mappa per ogni foglio: 36 zone esterne su una griglia collegata,
-                         interni, palestre, rifugi e il fondale;
-- gioco.json             specie, mosse, animazioni, oggetti, sprite e sfondi di lotta.
-  Le voci già presenti restano: il generatore sostituisce solo quelle che ha creato lui
-  (prefissi `deco-`, `posa-`, `ogg-`, `lotta-`, `arena-`, specie e mosse con `"gba": true`).
+Cosa produce, dentro assets/borgo-limelume (struttura descritta in docs/PACCHETTI-ASSET.md):
+- pacchetti/arcipelago/…          il pacchetto «arcipelago»: copie RGBA delle sole immagini usate
+                                  (indice 0 della palette → trasparente), ordinate per tipo
+                                  (tileset, personaggi, creature, oggetti, decorazioni, effetti, immagini);
+- pacchetti/arcipelago/tileset/…  un atlante Tiled per ogni foglio di ambienti, più animazioni e impronte;
+- tiled/arcipelago/*.tmj          una mappa per ogni foglio: 36 zone esterne su una griglia collegata,
+                                  interni, palestre, rifugi e il fondale;
+- gioco.json                      specie, mosse, animazioni, oggetti, sprite e sfondi di lotta.
+  Le voci già presenti restano: il generatore sostituisce solo quelle con `"pacchetto": "arcipelago"`.
 
 Il risultato è deterministico: rilanciarlo rigenera gli stessi file.
 """
@@ -20,8 +21,10 @@ from __future__ import annotations
 import colorsys
 import hashlib
 import json
+import os
 import random
 import re
+import subprocess
 import sys
 from collections import Counter, defaultdict, deque
 from pathlib import Path
@@ -36,9 +39,32 @@ from mondo_dati import (  # noqa: E402
 from organizza import GAME, SRC, rgba, walk_sheet  # noqa: E402
 
 T = 16
-OUT = GAME / "gba"
-TILED = GAME / "tiled" / "gba"
-TSDIR = TILED / "tileset"
+PACK = "arcipelago"
+OUT = GAME / "pacchetti" / PACK
+TILED = GAME / "tiled" / PACK
+TSDIR = OUT / "tileset"
+# Dove finisce ogni cartella di gba-source dentro il pacchetto (vince la prima corrispondenza).
+DEST = [
+    ("ambienti/arene/", "immagini/arene/"), ("ambienti/decorazioni/", "decorazioni/"),
+    ("ambienti/rifugio/oggetti/", "decorazioni/rifugio/"), ("ambienti/", "tileset/fogli/"),
+    ("caratteri/", "immagini/caratteri/"), ("interfaccia/", "immagini/interfaccia/"),
+    ("scenari/creature/", "decorazioni/creature/"), ("scenari/", "immagini/"),
+    ("creature/", "creature/"), ("effetti/", "effetti/"), ("oggetti/", "oggetti/"), ("personaggi/", "personaggi/"),
+]
+COPIED: dict[str, str] = {}  # percorso nel progetto → percorso in gba-source
+
+
+def dest(rel: str) -> str:
+    """Percorso dentro il pacchetto per un file di gba-source."""
+    for prefix, target in DEST:
+        if rel.startswith(prefix):
+            return target + rel[len(prefix):]
+    return "varie/" + rel
+
+
+def generated(entry) -> bool:
+    """Voce di gioco.json creata da questo generatore (anche nel formato precedente con `gba: true`)."""
+    return isinstance(entry, dict) and (entry.get("pacchetto") == PACK or bool(entry.get("gba")))
 W_OUT, H_OUT = 30, 22  # misura di tutte le zone esterne: si collegano senza scostamenti
 
 
@@ -52,7 +78,8 @@ USED: set[str] = set()
 def use(rel: str, key0: bool = True) -> str:
     """Copia un PNG di gba-source nel progetto (RGBA) e restituisce il percorso relativo al progetto."""
     USED.add(rel)
-    source, target = SRC / rel, OUT / rel
+    source, target = SRC / rel, OUT / dest(rel)
+    COPIED[target.relative_to(GAME).as_posix()] = rel
     if not target.exists() or target.stat().st_mtime < source.stat().st_mtime:
         target.parent.mkdir(parents=True, exist_ok=True)
         rgba(source, key0).save(target)
@@ -62,7 +89,8 @@ def use(rel: str, key0: bool = True) -> str:
 def derive(rel: str, name: str, make) -> str:
     """Immagine ricavata da un file di gba-source (es. fotogramma o specchio), salvata accanto alle copie."""
     USED.add(rel)
-    target = OUT / Path(rel).parent / name
+    target = OUT / Path(dest(rel)).parent / name
+    COPIED[target.relative_to(GAME).as_posix()] = rel
     if not target.exists() or target.stat().st_mtime < (SRC / rel).stat().st_mtime:
         target.parent.mkdir(parents=True, exist_ok=True)
         make(rgba(SRC / rel, True)).save(target)
@@ -462,7 +490,7 @@ def build_moves(existing: dict) -> tuple[dict, dict]:
         fw, fh, count = strip_frames(rel)
         anim_id = "lotta-" + Path(rel).stem
         animations[anim_id] = {"immagine": use(rel), "larghezza": fw, "altezza": fh,
-                               "durata": 70 if count > 1 else 400, "ciclo": False, "gba": True}
+                               "durata": 70 if count > 1 else 400, "ciclo": False}
         color, _ = mean_color(rgba(SRC / rel, True))
         h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in color))
         if s < 0.18:
@@ -494,7 +522,7 @@ def build_moves(existing: dict) -> tuple[dict, dict]:
             if move_id in existing or move_id in moves:
                 move_id = f"{move_id}-{i}"
             status = rng.random() < 0.25
-            move = {"nome": name, "tipo": kind, "categoria": "stato" if status else "danno", "animazione": anim_id, "gba": True}
+            move = {"nome": name, "tipo": kind, "categoria": "stato" if status else "danno", "animazione": anim_id}
             if status:
                 choice = rng.random()
                 move.update(potenza=0, pp=rng.choice([15, 20, 25, 30]))
@@ -592,8 +620,7 @@ def build_species(moves: dict) -> dict:
             "cattura": max(20, 255 - total // 2), "crescita": rng.choice(["veloce", "medio-veloce", "medio-lenta", "lenta"]),
             "mosse": learnset, "fronte": front, "retro": back, "mappa": use(icon) if has(icon) else front,
             "descrizione": f"{name} {DESCRIZIONE_PAROLA.get(b, 'vive in luoghi nascosti')} e {DESCRIZIONE_PAROLA.get(a, 'è molto curioso')}.",
-            "gba": True,
-        }
+                    }
         if has(f"{here}/movimento.png"):
             entry["movimento"] = use(f"{here}/movimento.png")
         if has(f"{parent}/impronta.png"):
@@ -621,7 +648,7 @@ def build_items() -> tuple[dict, dict]:
             item_id = item_id.replace("à", "a").replace("è", "e").replace("ò", "o").strip("-")
             name, kind, value, price = COLLEZIONE.get(stem, stem.title()), "chiave", None, 0
             text = f"{name}. Un oggetto curioso da collezione."
-        entry = {"nome": name, "tipo": kind, "prezzo": price, "descrizione": text, "sprite": icon(item_id, rel), "gba": True}
+        entry = {"nome": name, "tipo": kind, "prezzo": price, "descrizione": text, "sprite": icon(item_id, rel)}
         if value is not None:
             entry["valore"] = value
         items[item_id] = entry
@@ -632,7 +659,7 @@ def build_items() -> tuple[dict, dict]:
         name = folder.name.replace("-d-", " d'").replace("-", " ").capitalize()
         items[item_id] = {"nome": name, "tipo": "cura", "valore": value, "prezzo": value * 8,
                           "descrizione": f"Un frutto raccolto dalle piante della regione. Ripristina {value} PS.",
-                          "sprite": icon(item_id, f"oggetti/frutti/{folder.name}/inventario.png"), "gba": True}
+                          "sprite": icon(item_id, f"oggetti/frutti/{folder.name}/inventario.png")}
         if (folder / "ritratto.png").exists():
             use(f"oggetti/frutti/{folder.name}/ritratto.png")
     for key, (name, value, price) in CAPSULE.items():
@@ -642,16 +669,16 @@ def build_items() -> tuple[dict, dict]:
         item_id = f"capsula-{key}"
         items[item_id] = {"nome": name, "tipo": "sfera", "valore": value, "prezzo": price,
                           "descrizione": f"Una capsula per catturare creature. Efficacia ×{value}.",
-                          "sprite": icon(item_id, rel), "gba": True}
+                          "sprite": icon(item_id, rel)}
     for key, name in (("agile", "Bicicletta agile"), ("strada", "Bicicletta da strada"), ("ripiegabile", "Bicicletta pieghevole")):
         item_id = f"bici-{key}"
         items[item_id] = {"nome": name, "tipo": "chiave", "prezzo": 0, "descrizione": f"{name}, regalo dell'Officina dei Cicli.",
-                          "sprite": icon(item_id, f"personaggi/biciclette/{key}/inventario.png"), "gba": True}
+                          "sprite": icon(item_id, f"personaggi/biciclette/{key}/inventario.png")}
     badge_icon = icon("distintivo", "oggetti/capsule/segnali/emblema-capsula.png")
     for i, (_, kind, leader, badge) in enumerate(PALESTRE, 1):
         items[f"distintivo-{i}"] = {"nome": badge, "tipo": "chiave", "prezzo": 0,
                                     "descrizione": f"Il distintivo di {leader}, capopalestra di tipo {kind}.",
-                                    "sprite": badge_icon, "gba": True}
+                                    "sprite": badge_icon}
     return items, sprites
 
 
@@ -701,6 +728,11 @@ def build_decorations() -> dict:
             sprites[f"deco-{Path(rel).stem}"] = frames_sprite(rel, 32, 32, 120)
         elif w == 64:
             sprites[f"deco-{Path(rel).stem}"] = frames_sprite(rel, 64, 64, 300)
+    # Abitanti con soli fotogrammi frontali (niente camminata): sprite fermo animato.
+    for rel in files("personaggi/abitanti"):
+        w, h = size(rel)
+        if w != 144 and w % 16 == 0:
+            sprites[f"gba-{Path(rel).stem}"] = frames_sprite(rel, 16, h, 350)
     for who in ("protagonista", "compagna"):
         for rel in files(f"personaggi/{who}"):
             stem = Path(rel).stem
@@ -730,7 +762,7 @@ def build_backgrounds() -> dict:
         rim = shade(Image.new("RGBA", (1, 1), b + (255,)), 0.45).getpixel((0, 0))[:3]
         plat = [hexc(rim), hexc(b), hexc(shade(Image.new("RGBA", (1, 1), b + (255,)), 0.25, (255, 255, 255)).getpixel((0, 0))[:3]),
                 hexc(shade(Image.new("RGBA", (1, 1), b + (255,)), 0.5, (255, 255, 255)).getpixel((0, 0))[:3])]
-        backgrounds[slug] = {"cielo": sky, "terreno": ground, "piattaforma": plat, "immagine": use(rel), "gba": True}
+        backgrounds[slug] = {"cielo": sky, "terreno": ground, "piattaforma": plat, "immagine": use(rel)}
     return backgrounds
 
 
@@ -867,11 +899,12 @@ class MapBuilder:
                     "opacity": 1, "visible": visible, "data": data}
 
         coll = [1 if b else 0 for b in self.block]
-        tilesets = [{"firstgid": self.first["main"], "source": f"tileset/{self.atlas.slug}.tsj"}]
+        ts = os.path.relpath(TSDIR, TILED).replace(os.sep, "/")
+        tilesets = [{"firstgid": self.first["main"], "source": f"{ts}/{self.atlas.slug}.tsj"}]
         for i, a in enumerate(self.extra):
-            tilesets.append({"firstgid": self.first[f"extra{i}"], "source": f"tileset/{a.slug}.tsj"})
-        tilesets += [{"firstgid": self.first["anim"], "source": "tileset/gba-animazioni.tsj"},
-                     {"firstgid": self.first["prints"], "source": "tileset/gba-impronte.tsj"}]
+            tilesets.append({"firstgid": self.first[f"extra{i}"], "source": f"{ts}/{a.slug}.tsj"})
+        tilesets += [{"firstgid": self.first["anim"], "source": f"{ts}/gba-animazioni.tsj"},
+                     {"firstgid": self.first["prints"], "source": f"{ts}/gba-impronte.tsj"}]
         properties = [prop("nome", self.name), prop("generata", "tools/gba-assets/mondo.py")]
         for k, v in extra_props.items():
             properties.append(prop(k, v if isinstance(v, (str, int, float, bool)) else json.dumps(v, ensure_ascii=False)))
@@ -946,20 +979,21 @@ class World:
         self.atlases: dict[str, Atlas] = {}
         self.maps: list[str] = []
         self.walkers = sorted(k for k, v in data["sprite"].items() if k.startswith("gba-") and v.get("camminata"))
-        self.portraits = [use(r) for r in files("scenari/ritratti")]
-        self.scenes = [use(r) for f in ("scenari/paesaggio", "scenari/scene", "scenari/fondali", "scenari/prologo")
-                       for r in files(f) if min(size(r)) >= 24]
-        self.screens = [use(r) for f in ("interfaccia/ambienti", "interfaccia/sfondi", "interfaccia/componenti",
-                                         "interfaccia/affinita", "interfaccia/elementi", "caratteri")
+        self.portraits = files("scenari/ritratti")
+        # Scene alternate tra le quattro raccolte, così ogni galleria ne mostra di tutti i tipi.
+        groups = [[r for r in files(f) if min(size(r)) >= 24] for f in ("scenari/paesaggio", "scenari/scene", "scenari/fondali", "scenari/prologo")]
+        self.scenes = [g[i] for i in range(max(map(len, groups))) for g in groups if i < len(g)]
+        self.screens = [r for f in ("interfaccia/ambienti", "interfaccia/sfondi", "interfaccia/componenti",
+                                    "interfaccia/affinita", "interfaccia/elementi")
                         for r in files(f) if min(size(r)) >= 16]
-        self.big_pictures = [use(r) for f in ("effetti/ingresso", "effetti/transizioni") for r in files(f, "quadro-*.png")
+        self.big_pictures = [r for f in ("effetti/ingresso", "effetti/transizioni") for r in files(f, "quadro-*.png")
                              if max(size(r)) > 64]
         self.deco = sorted(k for k in data["sprite"] if k.startswith("deco-") and not k.startswith("deco-pianta")
                            and not k.startswith("deco-segnale") and not k.startswith("deco-figurina") and not k.startswith("deco-tessuto"))
         self.plants = sorted(k for k in data["sprite"] if k.startswith("deco-pianta"))
         self.signs = sorted(k for k in data["sprite"] if k.startswith("deco-segnale-tessera"))
         self.fruits = sorted(k for k in data["oggetti"] if k.startswith("frutto-"))
-        self.collect = sorted(k for k, v in data["oggetti"].items() if v.get("gba") and v["tipo"] == "chiave"
+        self.collect = sorted(k for k, v in data["oggetti"].items() if generated(v) and v["tipo"] == "chiave"
                               and not k.startswith(("distintivo", "bici-")))
         self.useful = sorted(k for k, v in data["oggetti"].items() if v["tipo"] in ("cura", "stato", "rianima", "sfera"))
         self.counters = defaultdict(int)  # per distribuire ritratti, scene e sprite senza ripetizioni ravvicinate
@@ -973,23 +1007,21 @@ class World:
         self.tables = {slug: [] for slug in zones}
         for i, sid in enumerate(order):
             self.tables[zones[min(len(zones) - 1, i * len(zones) // len(order))]].append(sid)
-        self.used_portraits = set()
-        self.used_scenes = set()
 
     def next(self, key, pool):
+        # Le raccolte condivise (scene, schermate) hanno un solo contatore: niente ripetizioni tra mappe.
+        key = "scene" if pool is self.scenes else "schermate" if pool is self.screens else key
         value = pool[self.counters[key] % len(pool)]
         self.counters[key] += 1
+        if isinstance(value, str) and value.endswith(".png") and (SRC / value).exists():
+            return use(value)  # le immagini si copiano solo quando servono davvero
         return value
 
     def portrait(self):
-        p = self.next("ritratti", self.portraits)
-        self.used_portraits.add(p)
-        return p
+        return self.next("ritratti", self.portraits)
 
     def scene(self):
-        p = self.next("scene", self.scenes)
-        self.used_scenes.add(p)
-        return p
+        return self.next("scene", self.scenes)
 
     def atlas(self, slug, rel=None):
         if slug not in self.atlases:
@@ -1178,11 +1210,11 @@ class World:
                 m.set("detail", *cell, m.g(a["first"], "anim"))
         floors = self.anim.of("pavimento", True)
         if floors and kind == "citta":
+            # Quattro piastrelle animate agli angoli della piazza.
             a = rng.choice(floors)
-            for y in range(9, 13):
-                for x in (12, 17):
-                    if not m.block[m.i(x, y)]:
-                        m.set("detail", x, y, m.g(a["first"], "anim"))
+            for x, y in ((12, 8), (17, 8), (12, 13), (17, 13)):
+                if not m.block[m.i(x, y)] and not m.detail[m.i(x, y)]:
+                    m.set("detail", x, y, m.g(a["first"], "anim"))
         self.populate_outdoor(m, slug, kind, doors, anchors, rng)
         for build in extras:
             build(m, anchors)
@@ -1386,8 +1418,6 @@ class World:
         rng.shuffle(spots)
         for n, (x, y) in enumerate(spots[:count]):
             picture = self.next(prefix, pool)
-            if pool is self.scenes:
-                self.used_scenes.add(picture)
             m.event(f"{prefix}-{n}", "cartello", x, y, script=f"immagine {picture}\ndici {rng.choice(intro)}\ntogli_immagine")
 
     def people(self, m, rng, anchors, n, sprites=None, lines=None):
@@ -1423,13 +1453,18 @@ class World:
 def merge_data(data: dict, moves, animations, species, items, sprites, backgrounds):
     def keep(section, prefixes=(), flag=True):
         current = data.get(section) or {}
-        return {k: v for k, v in current.items() if not (flag and isinstance(v, dict) and v.get("gba")) and not k.startswith(prefixes)}
+        return {k: v for k, v in current.items() if not generated(v) and not k.startswith(prefixes)}
+
+    for section in (moves, animations, species, items, sprites, backgrounds):
+        for entry in section.values():
+            entry.pop("gba", None)
+            entry["pacchetto"] = PACK
 
     data["mosse"] = {**keep("mosse"), **moves}
     data["animazioni"] = {**keep("animazioni", ("lotta-",)), **animations}
     data["specie"] = {**keep("specie"), **species}
     data["oggetti"] = {**keep("oggetti"), **items}
-    data["sprite"] = {**keep("sprite", ("deco-", "posa-", "ogg-"), flag=False), **sprites}
+    data["sprite"] = {**keep("sprite", ("deco-", "posa-", "ogg-", "gba-")), **sprites}
     data["sfondi"] = {**keep("sfondi", ("arena-",)), **backgrounds}
 
 
@@ -1437,7 +1472,7 @@ def main():
     data_path = GAME / "gioco.json"
     data = json.loads(data_path.read_text(encoding="utf-8"))
     print("Mosse e animazioni di lotta…")
-    moves, animations = build_moves({k: v for k, v in data["mosse"].items() if not v.get("gba")})
+    moves, animations = build_moves({k: v for k, v in data["mosse"].items() if not generated(v)})
     print(f"  {len(moves)} mosse, {len(animations)} animazioni")
     species = build_species(moves)
     print(f"  {len(species)} specie")
@@ -1449,11 +1484,8 @@ def main():
             items[fruit]["ritratto"] = use(portrait.relative_to(SRC).as_posix())
     sprites = {**item_sprites, **build_decorations()}
     # Corsa e pose da lotta del protagonista.
-    run = walk_sheet(SRC / "personaggi/protagonista/corre-abito-alternativo.png")
-    run_path = GAME / "sprites/gba-source/personaggi/protagonista-corsa.png"
-    run.save(run_path)
-    sprites["posa-protagonista-corsa-foglio"] = {"immagine": run_path.relative_to(GAME).as_posix(), "larghezza": 16,
-                                                 "altezza": run.height // 4, "camminata": True}
+    sprites.update(build_walkers())
+    sprites["posa-protagonista-corsa-foglio"] = walker("personaggi/protagonista/corre-abito-alternativo.png", "protagonista-corsa")
     data["giocatore"]["corsa"] = "posa-protagonista-corsa-foglio"
     data["giocatore"]["lotta"] = use("personaggi/protagonista/duello-retro-abito-alternativo.png")
     use("personaggi/protagonista/duello-fronte-abito-alternativo.png")
@@ -1475,23 +1507,121 @@ def main():
     mondo_mappe.build(world)
 
     # Elenco delle mappe in gioco.json: le altre restano, le generate si aggiornano.
-    generated = [f"tiled/gba/{slug}.tmj" for slug in world.maps]
-    data["mappe"] = [p for p in data["mappe"] if not p.startswith("tiled/gba/")] + generated
+    maps_rel = TILED.relative_to(GAME).as_posix() + "/"
+    made = [f"{maps_rel}{slug}.tmj" for slug in world.maps]
+    data["mappe"] = [p for p in data["mappe"] if not p.startswith((maps_rel, "tiled/gba/"))] + made
     for stale in TILED.glob("*.tmj"):
         if stale.stem not in world.maps:
             stale.unlink()
     data_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    report(world)
+    write_manifest()
+    print(f"Copie non citate rimosse dal pacchetto: {prune(data)}")
+    problems = validate(data)
+    report(world, data)
+    if problems:
+        print(f"{len(problems)} problemi:")
+        for line in problems[:60]:
+            print("  " + line)
+        sys.exit(1)
+    redraw = Path(__file__).resolve().parents[1] / "pixel-art" / "redraw.py"
+    subprocess.run([sys.executable, "-B", str(redraw), "--arcipelago"], check=True)
 
 
-def report(world: World):
+def walker(rel: str, name: str) -> dict | None:
+    """Foglio di camminata 3×4 del motore, ricavato da una striscia di pose di gba-source."""
+    sheet = walk_sheet(SRC / rel)
+    if sheet is None:
+        return None
+    USED.add(rel)
+    target = OUT / "personaggi" / f"{name}.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(target)
+    path = target.relative_to(GAME).as_posix()
+    COPIED[path] = rel
+    return {"immagine": path, "larghezza": 16, "altezza": sheet.height // 4, "camminata": True}
+
+
+def build_walkers() -> dict:
+    """Sprite `gba-<nome>` per protagonista, compagna e tutti gli abitanti con camminata."""
+    sources = {"protagonista": "personaggi/protagonista/cammina-abito-alternativo.png",
+               "compagna": "personaggi/compagna/cammina.png"}
+    sources.update({Path(rel).stem: rel for rel in files("personaggi/abitanti")})
+    sprites = {}
+    for name, rel in sorted(sources.items()):
+        entry = walker(rel, name)
+        if entry:
+            sprites[f"gba-{name}"] = entry
+    return sprites
+
+
+def write_manifest():
+    write_json(OUT / "pacchetto.json", {
+        "id": PACK,
+        "nome": "Arcipelago dei Lumi",
+        "versione": "1",
+        "autore": "PoketRole — arte procedurale originale",
+        "licenza": "Originale del progetto PoketRole",
+        "origine": "gba-source (libreria in sola lettura), convertita da tools/gba-assets/mondo.py",
+        "prefisso": "",
+        "generato": True,
+        "note": "Non modificare a mano: rilanciare mondo.py rigenera il pacchetto. "
+                "Le modifiche fatte nella pagina Risorse alle voci con \"pacchetto\": \"arcipelago\" vengono sovrascritte.",
+    })
+
+
+def project_text(data: dict) -> str:
+    """Tutto il testo che può citare un file: gioco.json, mappe e tileset."""
+    parts = [json.dumps(data, ensure_ascii=False)]
+    for path in sorted((GAME / "tiled").rglob("*.tmj")) + sorted((GAME / "pacchetti").rglob("*.tsj")):
+        parts.append(path.read_text(encoding="utf-8"))
+    return "\n".join(parts)
+
+
+def prune(data: dict) -> int:
+    """Toglie dal pacchetto le copie che nessun file del progetto cita (gli atlanti restano)."""
+    text = project_text(data)
+    removed = 0
+    for path in sorted(OUT.rglob("*.png")):
+        if path.parent == TSDIR:
+            continue
+        if path.relative_to(GAME).as_posix() not in text:
+            path.unlink()
+            removed += 1
+    for folder in sorted((p for p in OUT.rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
+        if not any(folder.iterdir()):
+            folder.rmdir()
+    return removed
+
+
+def validate(data: dict) -> list[str]:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pacchetti"))
+    from verifica import check  # noqa: E402
+
+    maps_rel = TILED.relative_to(GAME).as_posix() + "/"
+    return check(GAME, data, strict_maps={Path(r).stem for r in data["mappe"] if r.startswith(maps_rel)})
+
+
+def report(world: World, data: dict):
+    """Conta i file di gba-source che il gioco usa davvero (copiati e citati, o composti negli atlanti)."""
     all_png = {p.relative_to(SRC).as_posix() for p in SRC.rglob("*.png") if not p.relative_to(SRC).as_posix().startswith("_anteprime")}
-    by_top = Counter(p.split("/")[0] + "/" + p.split("/")[1] if "/" in p else p for p in all_png)
-    used_top = Counter(p.split("/")[0] + "/" + p.split("/")[1] if "/" in p else p for p in USED & all_png)
-    print(f"Mappe generate: {len(world.maps)}")
-    print(f"Immagini di gba-source usate: {len(USED & all_png)} su {len(all_png)}")
-    for key in sorted(by_top):
-        print(f"  {key:32} {used_top[key]:5} / {by_top[key]}")
+    text = project_text(data)
+    used = {src for path, src in COPIED.items() if path in text}
+    used |= set(re.findall(r'"origine", "type": "string", "value": "([^"]+)"', text))
+    used |= {a.rel for a in world.atlases.values()}
+    used |= {r for r in USED if r.endswith("impronta.png") or r.startswith(("effetti/interni", "effetti/mappa"))}
+    used &= all_png
+
+    def group(p):
+        parts = p.split("/")
+        return "creature" if parts[0] == "creature" else "/".join(parts[:2]) if len(parts) > 2 else parts[0]
+
+    by_group, used_group = Counter(map(group, all_png)), Counter(map(group, used))
+    print(f"Mappe generate: {len(world.maps)}  ·  mappe in gioco: {len(data['mappe'])}")
+    print(f"Immagini di gba-source usate dal gioco: {len(used)} su {len(all_png)} ({100 * len(used) // len(all_png)}%)")
+    for key in sorted(by_group):
+        print(f"  {key:30} {used_group[key]:5} / {by_group[key]}")
+    unused = sorted(all_png - used)
+    (OUT / "non-usate.txt").write_text("\n".join(unused) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

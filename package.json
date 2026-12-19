@@ -10,6 +10,7 @@
     "import:assets": "node tools/asset-importer/src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/tasks",
+    "dev": "vite apps/web",
     "build": "vite build apps/web",
     "play": "node apps/web/play.ts",
     "test:e2e": "npm run build && playwright test"

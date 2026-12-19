@@ -11,9 +11,11 @@ const KIND_LABEL: Record<Kind, string> = { statico: "Immagine fissa", camminata:
 
 /** Gruppo dell'ID (prefisso prima del primo trattino per gli ID generati, es. gba-, ogg-). */
 function groupOf(id: string, sprite: SpriteData) {
-  const prefix = id.match(/^(gba|ogg)-/)?.[1];
-  if (prefix) return prefix === "gba" ? "Libreria GBA" : "Oggetti";
-  return sprite.camminata ? "Personaggi" : "Altro";
+  const kind = id.startsWith("ogg-") ? "Oggetti" : sprite.camminata ? "Personaggi" : "Altro";
+  // Le voci importate da un pacchetto (pacchetti/<id>/) si raggruppano per pacchetto.
+  if (sprite.pacchetto) return `${sprite.pacchetto[0].toUpperCase()}${sprite.pacchetto.slice(1)} · ${kind}`;
+  if (id.startsWith("gba-")) return "Libreria GBA";
+  return kind;
 }
 
 export function SpriteTab() {
@@ -153,7 +155,7 @@ function SpriteEditor({ id, sprite, onRenamed, onDeleted }: { id: string; sprite
             }}>Rinomina</button>
           </span>
         </Field>
-        <Field label="Immagine"><ImageSelect value={sprite.immagine} folder="sprites/personaggi" onChange={(immagine) => set({ immagine })} /></Field>
+        <Field label="Immagine"><ImageSelect value={sprite.immagine} folder="pacchetti/progetto/personaggi" onChange={(immagine) => set({ immagine })} /></Field>
         <Field label="Tipo">
           <select value={kind} onChange={(event) => {
             const next = event.target.value as Kind;
@@ -222,7 +224,7 @@ function NewSpriteDialog({ initialImage, onClose, onCreated }: { initialImage: s
     <Modal title="Nuovo sprite" onClose={onClose}>
       <div className="modulo">
         <Field label="Immagine">
-          <ImageSelect value={image} folder="sprites/personaggi" onChange={(path) => {
+          <ImageSelect value={image} folder="pacchetti/progetto/personaggi" onChange={(path) => {
             setImage(path);
             if (!id) setId(slug(stem(path)));
           }} />

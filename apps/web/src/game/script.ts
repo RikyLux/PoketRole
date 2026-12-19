@@ -244,6 +244,7 @@ async function execute(context: Context, nodes: ScriptNode[]): Promise<void> {
 async function shop(game: Game, items: string[]) {
   if (!items.length) return;
   const data = game.world.data;
+  game.overlay = {};
   const money = new StaticWidget((canvas) => {
     drawWindow(canvas, 2, 2, 84, 26);
     drawText(canvas, `${game.state.soldi} $`, 10, 9);
@@ -252,15 +253,15 @@ async function shop(game: Game, items: string[]) {
   try {
     let cursor = 0;
     for (;;) {
-      const labels = items.map((id) => `${data.oggetti[id]!.nome.toUpperCase().slice(0, 13).padEnd(13)} ${data.oggetti[id]!.prezzo ?? 0}`);
-      const menu = new ListMenu([...labels, "ESCI"], { x: 88, y: 2, w: 150 }, {
+      const labels = items.map((id) => `${data.oggetti[id]!.nome.toUpperCase().slice(0, 16).padEnd(16)} ${data.oggetti[id]!.prezzo ?? 0}`);
+      const menu = new ListMenu([...labels, "ESCI"], { x: 66, y: 2, w: 172 }, {
         start: cursor,
         extra: (canvas, index) => {
           const id = items[index];
           const icon = id && data.oggetti[id]!.sprite ? game.world.pictures.get(data.oggetti[id]!.sprite!) : undefined;
           if (icon) {
             drawWindow(canvas, 2, 30, 36, 36);
-            canvas.drawImage(icon, 8, 36);
+            canvas.drawImage(icon, 0, 0, Math.min(24, icon.width), Math.min(24, icon.height), 8, 36, Math.min(24, icon.width), Math.min(24, icon.height));
           }
         },
       });

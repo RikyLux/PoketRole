@@ -1,3 +1,4 @@
+import { FACING_ROW, WALK_CYCLE, spriteFrame } from "../shared/animation.ts";
 import { DELTA, OPPOSITE, TILE, type Direction } from "../shared/tiled.ts";
 import { art, pixelEllipse } from "./art.ts";
 import { play } from "./audio.ts";
@@ -6,7 +7,6 @@ import type { Game, Scene } from "./game.ts";
 import { SCREEN_H, SCREEN_W, drawWindow } from "./ui.ts";
 import { drawTile, mapNumber, mapProperty, type GameMap, type MapEvent, type Picture } from "./world.ts";
 
-const FACING_ROW: Record<Direction, number> = { giu: 0, sinistra: 1, destra: 2, su: 3 };
 const BUTTON_DIRECTION = { up: "su", down: "giu", left: "sinistra", right: "destra" } as const;
 const PLAYER_SCREEN_X = 112;
 const PLAYER_SCREEN_Y = 64;
@@ -72,7 +72,7 @@ export class Actor {
       const total = this.jumping ? TILE * this.jumpLength : TILE;
       const progress = 1 - this.offset / total;
       if (this.jumping) return 0;
-      return progress < 0.5 ? (this.step % 2 ? 1 : 2) : 0;
+      return WALK_CYCLE[((this.step - 1) % 2) * 2 + (progress >= 0.5 ? 1 : 0)]!;
     }
     if (this.bumpTimer > 0) return Math.floor(this.bumpTimer / 16) % 2 ? (Math.floor(this.bumpTimer / 32) % 2 ? 1 : 2) : 0;
     return 0;
@@ -548,20 +548,14 @@ export class Overworld implements Scene {
     this.drawPopup(context);
   }
 
-  private spriteFor(id: string | undefined, time = 0): { picture?: Picture; walking: boolean; w: number; h: number; sx: number; sy: number } {
+  private spriteFor(id: string | undefined, actor: Actor, time: number): { picture?: Picture; walking: boolean; w: number; h: number; sx: number; sy: number } {
     const none = { walking: false, w: 16, h: 16, sx: 0, sy: 0 };
     if (!id) return none;
     const data = this.world.data.sprite[id];
     const picture = this.world.pictures.get(id);
     if (data && picture) {
-      if (data.camminata) {
-        return { picture, walking: true, w: data.larghezza ?? picture.width / 3, h: data.altezza ?? picture.height / 4, sx: 0, sy: 0 };
-      }
-      const frames = Math.max(1, data.fotogrammi ?? 1);
-      const w = data.larghezza ?? (data.verticale ? picture.width : picture.width / frames);
-      const h = data.altezza ?? (data.verticale ? picture.height / frames : picture.height);
-      const frame = frames > 1 ? Math.floor(time / (data.durata ?? 200)) % frames : 0;
-      return { picture, walking: false, w, h, sx: data.verticale ? 0 : frame * w, sy: data.verticale ? frame * h : 0 };
+      const frame = spriteFrame(data, picture, time, FACING_ROW[actor.facing], actor.frameColumn());
+      if (frame) return { picture, walking: data.camminata === true, w: frame.w, h: frame.h, sx: frame.x, sy: frame.y };
     }
     const creature = this.world.creatureArt.get(id.replace(/-mappa$/, ""));
     if (creature?.map) {
@@ -582,7 +576,7 @@ export class Overworld implements Scene {
     if (event?.type === "creatura" && !spriteId) spriteId = `${String(event.props.specie ?? "")}-mappa`;
     const running = this.world.data.giocatore.corsa;
     if (actor === this.player && actor.running && actor.moving && running && this.world.pictures.has(running)) spriteId = running;
-    const info = this.spriteFor(spriteId, time);
+    const info = this.spriteFor(spriteId, actor, time);
     const lift = actor.jumpHeight();
     if (actor.jumping) pixelEllipse(context, x + 8, y + 14, 6, 2, "rgba(0,0,0,0.35)");
     if (!info.picture) {
@@ -590,9 +584,7 @@ export class Overworld implements Scene {
       return;
     }
     if (info.walking) {
-      const column = actor.frameColumn();
-      const row = FACING_ROW[actor.facing];
-      context.drawImage(info.picture, column * info.w, row * info.h, info.w, info.h, x + Math.floor((TILE - info.w) / 2), y + TILE - info.h - lift, info.w, info.h);
+      context.drawImage(info.picture, info.sx, info.sy, info.w, info.h, x + Math.floor((TILE - info.w) / 2), y + TILE - info.h - lift, info.w, info.h);
     } else {
       const bob = event?.type === "creatura" ? (Math.floor(time / 400) % 2) : 0;
       const flip = event?.type === "creatura" && actor.facing === "destra";

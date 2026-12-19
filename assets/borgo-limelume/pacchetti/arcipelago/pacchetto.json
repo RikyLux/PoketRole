@@ -1,0 +1,11 @@
+{
+ "id": "arcipelago",
+ "nome": "Arcipelago dei Lumi",
+ "versione": "1",
+ "autore": "PoketRole — arte procedurale originale",
+ "licenza": "Originale del progetto PoketRole",
+ "origine": "gba-source (libreria in sola lettura), convertita da tools/gba-assets/mondo.py",
+ "prefisso": "",
+ "generato": true,
+ "note": "Non modificare a mano: rilanciare mondo.py rigenera il pacchetto. Le modifiche fatte nella pagina Risorse alle voci con \"pacchetto\": \"arcipelago\" vengono sovrascritte."
+}

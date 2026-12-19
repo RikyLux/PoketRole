@@ -1,7 +1,10 @@
 /** Tipi e funzioni per il formato JSON di Tiled (.tmj / .tsj), usati da gioco ed editor. */
 
 export const TILE = 16;
-export const FLIP_MASK = 0x1fffffff;
+export const FLIP_MASK = 0x0fffffff;
+export const FLIP_H = 0x80000000;
+export const FLIP_V = 0x40000000;
+export const FLIP_D = 0x20000000;
 
 export type TiledProperty = { name: string; type: string; value: unknown; propertytype?: string };
 
@@ -81,6 +84,15 @@ export type TiledTileset = {
   properties?: TiledProperty[];
   [key: string]: unknown;
 };
+
+export function tileRect(data: TiledTileset, id: number) {
+  const columns = Math.max(1, data.columns);
+  const margin = data.margin ?? 0;
+  const spacing = data.spacing ?? 0;
+  const w = data.tilewidth || TILE;
+  const h = data.tileheight || TILE;
+  return { x: margin + (id % columns) * (w + spacing), y: margin + Math.floor(id / columns) * (h + spacing), w, h };
+}
 
 type WithProperties = { properties?: TiledProperty[] };
 

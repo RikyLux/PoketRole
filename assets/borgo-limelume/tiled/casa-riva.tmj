@@ -605,15 +605,15 @@
   "tilesets": [
     {
       "firstgid": 1,
-      "source": "limelume.tsj"
+      "source": "../pacchetti/limelume/tileset/limelume.tsj"
     },
     {
       "firstgid": 501,
-      "source": "interni.tsj"
+      "source": "../pacchetti/limelume/tileset/interni.tsj"
     },
     {
       "firstgid": 1001,
-      "source": "sprite.tsj"
+      "source": "../pacchetti/limelume/tileset/sprite.tsj"
     }
   ]
 }

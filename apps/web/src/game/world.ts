@@ -1,7 +1,8 @@
 import type { GameData, SpeciesData } from "../shared/data.ts";
+import { frameAt, frameDuration } from "../shared/animation.ts";
 import {
-  FLIP_MASK, TILE, getBool, getNumber, getProp, getString, joinPath, layerRole, mapIdFromPath, objectCell,
-  parseDirection, readBorder, readConnections, readEncounters, tileBehavior,
+  FLIP_MASK, FLIP_H, FLIP_V, FLIP_D, TILE, getBool, getNumber, getProp, getString, joinPath, layerRole, mapIdFromPath, objectCell,
+  parseDirection, readBorder, readConnections, readEncounters, tileBehavior, tileRect,
   type BorderRect, type Connection, type Direction, type EncounterTable, type TiledLayer, type TiledMap,
   type TiledTile, type TiledTileset,
 } from "../shared/tiled.ts";
@@ -17,7 +18,7 @@ export type Tileset = {
   tiles: Map<number, TiledTile>;
   images: Map<number, Picture>;
   behaviors: Map<number, string>;
-  animations: Map<number, { frames: { tileid: number; duration: number }[]; total: number }>;
+  animations: Map<number, { frames: number[]; durations: number[]; total: number }>;
 };
 
 export type EventType = "npc" | "allenatore" | "creatura" | "oggetto" | "nascosto" | "cartello" | "trigger" | "warp" | "spawn";
@@ -137,13 +138,17 @@ export async function buildTileset(path: string, data: TiledTileset): Promise<Om
   const tiles = new Map<number, TiledTile>();
   const images = new Map<number, Picture>();
   const behaviors = new Map<number, string>();
-  const animations = new Map<number, { frames: { tileid: number; duration: number }[]; total: number }>();
+  const animations: Tileset["animations"] = new Map();
+  const validIds = new Set((data.tiles ?? []).map((tile) => tile.id));
   await Promise.all((data.tiles ?? []).map(async (tile) => {
     tiles.set(tile.id, tile);
     const behavior = tileBehavior(tile);
     if (behavior) behaviors.set(tile.id, behavior);
-    if (tile.animation?.length) {
-      animations.set(tile.id, { frames: tile.animation, total: tile.animation.reduce((sum, frame) => sum + frame.duration, 0) });
+    const sequence = tile.animation?.filter(({ tileid }) => Number.isInteger(tileid) && tileid >= 0
+      && (data.image ? tileid < data.tilecount : validIds.has(tileid)));
+    if (sequence?.length) {
+      const durations = sequence.map(({ duration }) => frameDuration(duration));
+      animations.set(tile.id, { frames: sequence.map(({ tileid }) => tileid), durations, total: durations.reduce((sum, duration) => sum + duration, 0) });
     }
     if (tile.image) images.set(tile.id, await loadPicture(joinPath(path, tile.image)));
   }));
@@ -165,27 +170,31 @@ export function drawTile(context: CanvasRenderingContext2D, tilesets: Tileset[],
   if (!tileset) return;
   let local = gid - tileset.firstgid;
   const animation = tileset.animations.get(local);
-  if (animation) {
-    let t = time % animation.total;
-    for (const frame of animation.frames) {
-      if (t < frame.duration) {
-        local = frame.tileid;
-        break;
-      }
-      t -= frame.duration;
-    }
+  if (animation) local = animation.frames[frameAt(animation.durations, time, true, animation.total)]!;
+  const picture = tileset.image ?? tileset.images.get(local);
+  if (!picture || (tileset.image && local >= tileset.data.tilecount)) return;
+  const rect = tileset.image ? tileRect(tileset.data, local) : { x: 0, y: 0, w: picture.width, h: picture.height };
+  const top = TILE - rect.h;
+  const flags = rawGid & (FLIP_H | FLIP_V | FLIP_D);
+  if (!flags) {
+    const start = clip ? Math.max(top, clip.sy) : top;
+    const end = clip ? Math.min(TILE, clip.sy + clip.h) : TILE;
+    if (end > start) context.drawImage(picture, rect.x, rect.y + start - top, rect.w, end - start, x, y + start, rect.w, end - start);
+    return;
   }
-  const sy = clip?.sy ?? 0;
-  const h = clip?.h ?? TILE;
-  if (tileset.image) {
-    const size = tileset.data.tilewidth || TILE;
-    const sx = (local % tileset.columns) * size;
-    const top = Math.floor(local / tileset.columns) * (tileset.data.tileheight || TILE);
-    context.drawImage(tileset.image, sx, top + sy, size, h, x, y + sy, size, h);
-  } else {
-    const image = tileset.images.get(local);
-    if (image) context.drawImage(image, 0, sy, image.width, Math.min(h, image.height - sy), x, y + sy - (image.height - TILE), image.width, Math.min(h, image.height - sy));
+  context.save();
+  if (clip) {
+    context.beginPath();
+    context.rect(x, y + clip.sy, TILE, clip.h);
+    context.clip();
   }
+  const horizontal = flags & FLIP_H ? -1 : 1;
+  const vertical = flags & FLIP_V ? -1 : 1;
+  context.translate(x + rect.w / 2, y + top + rect.h / 2);
+  if (flags & FLIP_D) context.transform(0, vertical, horizontal, 0, 0, 0);
+  else context.scale(horizontal, vertical);
+  context.drawImage(picture, rect.x, rect.y, rect.w, rect.h, -rect.w / 2, -rect.h / 2, rect.w, rect.h);
+  context.restore();
 }
 
 function normalizeType(type: string, props: Record<string, unknown>): EventType {
