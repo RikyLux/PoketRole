@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  BEHAVIORS, DIRECTIONS, TILE, getProp, getString, layerRole, objectCell, placeObject, readBorder, readConnections,
+  BEHAVIORS, DIRECTIONS, ENCOUNTER_TERRAINS, TILE, getProp, getString, isWater, layerRole, objectCell, placeObject, readBorder, readConnections,
   readEncounters, setProp, tileBehavior, tileRect, type Connection, type Direction, type EncounterSlot, type TiledObject,
+  type EncounterTable, type EncounterTerrain,
 } from "../shared/tiled.ts";
 import { checkScript, SCRIPT_COMMANDS } from "../shared/script-syntax.ts";
 import { EVENT_STYLE, eventStyle, tilesetLabel } from "./MapCanvas.tsx";
@@ -236,7 +237,7 @@ export function Palette() {
   }, [tileset, editor.version]);
 
   if (!doc) return null;
-  if (!tileset) return <p className="nota">Questa mappa non ha tileset con immagine.</p>;
+  if (!tileset) return <button onClick={() => editor.setTab("tileset")}>Sfoglia i tileset del progetto</button>;
 
   const cellAt = (event: React.MouseEvent) => {
     const rect = canvas.current!.getBoundingClientRect();
@@ -264,13 +265,14 @@ export function Palette() {
     <div className="palette">
       <div className="palette-testa">
         <select aria-label="Tileset della palette" value={tileset.key} onChange={(event) => { editor.paletteTileset = event.target.value; editor.changed(); }}>
-          {tilesets.map((item) => <option key={item.key} value={item.key}>{tilesetLabel(item.key)}</option>)}
+          {tilesets.map((item) => <option key={item.key} value={item.key}>{tilesetLabel(item.key, item.data.name)}</option>)}
         </select>
         <button className="piccolo" aria-label={`Cambia zoom della palette, attuale ${scale}×`} onClick={() => setScale(scale === 1 ? 2 : scale === 2 ? 3 : 1)}>{scale}×</button>
       </div>
       <div className="nota palette-info">
         {hover !== undefined ? `#${hover} ${getString(hoverTile, "Elemento")} ${tileBehavior(hoverTile) ? `[${tileBehavior(hoverTile)}]` : ""}` : editor.stamp.cells.some(Boolean) ? `Timbro ${editor.stamp.w}×${editor.stamp.h}` : "Scegli una tile per dipingere."}
       </div>
+      <button onClick={() => editor.setTab("tileset")}>Sfoglia i tileset del progetto</button>
       <div className="palette-scorri">
         <canvas
           ref={canvas}
@@ -450,7 +452,7 @@ const KNOWN_PROPS: Record<string, string[]> = {
   nascosto: ["oggetto", "quantita", "script", "condizione"],
   cartello: ["testo", "script", "condizione"],
   trigger: ["script", "solo_una_volta", "condizione", "testo"],
-  warp: ["mappa", "arrivo", "uscita", "condizione"],
+  warp: ["mappa", "arrivo", "uscita", "condizione", "attivazione"],
   spawn: ["direzione"],
 };
 
@@ -612,6 +614,11 @@ export function EventPanel() {
                     .map((item) => ({ value: item.name, label: `${item.name} (${item.type})` }))}
                 />
               </Row>
+              <Row label="Attivazione">
+                <PropSelect owner={object} name="attivazione" options={[
+                  { value: "", label: "Camminando sulla cella" }, { value: "interagisci", label: "Premendo E" },
+                ]} />
+              </Row>
               <Row label="Uscita" hint="Se si arriva su questa porta, il passo che si fa per uscire"><PropSelect owner={object} name="uscita" options={directions} empty="giu" /></Row>
               <WarpJump object={object} />
             </>
@@ -673,6 +680,15 @@ export function HeaderPanel() {
         <PropSelect owner={map} name="sfondo_lotta" options={[...new Set([...BATTLE_BACKGROUNDS, ...Object.keys(editor.data.sfondi ?? {})])].map((value) => ({ value, label: value }))} empty="prato" />
       </Row>
       <Row label="Mostra nome" hint="Il cartello col nome compare entrando nella mappa"><PropBool owner={map} name="mostra_nome" fallback /></Row>
+      <Row label="Acqua navigabile" hint="Con l'oggetto di navigazione del mondo, il giocatore può entrare nelle celle d'acqua libere.">
+        <PropBool owner={map} name="navigabile" />
+      </Row>
+      <Row label="Meteo in lotta">
+        <PropSelect owner={map} name="meteo" options={[
+          { value: "", label: "Nessuno" }, { value: "pioggia", label: "Pioggia" }, { value: "sole", label: "Sole" },
+          { value: "sabbia", label: "Tempesta di sabbia" }, { value: "grandine", label: "Grandine" },
+        ]} />
+      </Row>
       <Row label="Colore fondo">
         <input
           type="color"
@@ -797,24 +813,34 @@ export function ConnectionsPanel() {
 export function EncountersPanel() {
   const editor = useStore();
   const doc = editor.current;
+  const [terrain, setTerrain] = useState<EncounterTerrain>("erba");
   if (!doc) return null;
   const table = readEncounters(doc.map);
-  const save = (next: { tasso: number; erba: EncounterSlot[] }) => {
+  const labels = { erba: "Erba alta", grotta: "Grotta", acqua: "In acqua", pesca: "Pesca" } as const;
+  const save = (next: EncounterTable) => {
     editor.snapshot();
-    setProp(doc.map, "incontri", next.erba.length ? JSON.stringify(next) : undefined);
+    setProp(doc.map, "incontri", ENCOUNTER_TERRAINS.some((kind) => next[kind].length) ? JSON.stringify(next) : undefined);
     editor.touch();
   };
-  const total = table.erba.reduce((sum, slot) => sum + slot.peso, 0) || 1;
+  const slots = table[terrain];
+  const total = slots.reduce((sum, slot) => sum + slot.peso, 0) || 1;
   const species = Object.entries(editor.data.specie);
-  const grass = editor.tileLayers(doc).some((layer) => layer.data!.some((gid) => {
+  const matchingTerrain = editor.tileLayers(doc).some((layer) => layer.data!.some((gid) => {
     const cell = editor.cellOf(doc, gid);
-    return cell && tileBehavior(editor.tileData(cell)) === "erba-alta";
+    const behavior = cell ? tileBehavior(editor.tileData(cell)) : undefined;
+    if (terrain === "acqua" || terrain === "pesca") return isWater(behavior);
+    return behavior === (terrain === "erba" ? "erba-alta" : "grotta");
   }));
   return (
     <div className="sezione modulo">
-      <div className="titolo-sezione">Creature selvatiche (erba alta)</div>
-      {!grass && <p className="nota">Questa mappa non ha tile di erba alta: gli incontri non scatteranno.</p>}
-      <Row label="Frequenza" hint="Probabilità per passo nell'erba: tasso/180 (20 ≈ 11%)">
+      <div className="titolo-sezione">Creature selvatiche</div>
+      <Row label="Ambiente">
+        <select value={terrain} onChange={(event) => setTerrain(event.target.value as EncounterTerrain)}>
+          {ENCOUNTER_TERRAINS.map((kind) => <option key={kind} value={kind}>{labels[kind]}</option>)}
+        </select>
+      </Row>
+      {!matchingTerrain && <p className="nota">Aggiungi alla mappa le tile adatte a questi incontri.</p>}
+      <Row label="Frequenza per passo" hint="Il tasso vale per erba, grotta e acqua. La pesca si avvia interagendo con l'acqua.">
         <span className="coppia">
           <input type="range" min={0} max={60} value={table.tasso} onChange={(event) => save({ ...table, tasso: Number(event.target.value) })} />
           <b>{table.tasso}</b>
@@ -823,8 +849,8 @@ export function EncountersPanel() {
       <table className="tabella">
         <thead><tr><th>Specie</th><th>Liv. min</th><th>max</th><th>Peso</th><th>%</th><th /></tr></thead>
         <tbody>
-          {table.erba.map((slot, index) => {
-            const change = (patch: Partial<EncounterSlot>) => save({ ...table, erba: table.erba.map((item, i) => i === index ? { ...item, ...patch } : item) });
+          {slots.map((slot, index) => {
+            const change = (patch: Partial<EncounterSlot>) => save({ ...table, [terrain]: slots.map((item, i) => i === index ? { ...item, ...patch } : item) });
             return (
               <tr key={index}>
                 <td>
@@ -837,13 +863,13 @@ export function EncountersPanel() {
                 <td><input type="number" min={1} max={100} value={slot.max} onChange={(event) => change({ max: Number(event.target.value) })} /></td>
                 <td><input type="number" min={1} value={slot.peso} onChange={(event) => change({ peso: Number(event.target.value) })} /></td>
                 <td>{Math.round((slot.peso / total) * 100)}%</td>
-                <td><button className="piccolo pericolo" onClick={() => save({ ...table, erba: table.erba.filter((_, i) => i !== index) })}>✕</button></td>
+                <td><button className="piccolo pericolo" onClick={() => save({ ...table, [terrain]: slots.filter((_, i) => i !== index) })}>✕</button></td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <button onClick={() => save({ ...table, erba: [...table.erba, { specie: species[0]?.[0] ?? "", min: 2, max: 4, peso: 10 }] })}>+ Aggiungi specie</button>
+      <button disabled={!species.length} onClick={() => save({ ...table, [terrain]: [...slots, { specie: species[0]![0], min: 2, max: 4, peso: 10 }] })}>+ Aggiungi specie</button>
     </div>
   );
 }
@@ -860,10 +886,8 @@ export function TilesetView() {
   useEffect(() => {
     const element = canvas.current;
     if (!element || !doc?.built.image) return;
-    const columns = doc.built.columns;
-    const rows = Math.ceil((doc.data.tilecount || 1) / columns);
-    element.width = columns * TILE;
-    element.height = rows * TILE;
+    element.width = doc.built.image.width;
+    element.height = doc.built.image.height;
     const context = element.getContext("2d")!;
     context.imageSmoothingEnabled = false;
     context.fillStyle = "#2a2d35";
@@ -874,16 +898,16 @@ export function TilesetView() {
     context.textBaseline = "middle";
     for (let id = 0; id < (doc.data.tilecount || 0); id++) {
       const tile = doc.built.tiles.get(id);
-      const x = (id % columns) * TILE;
-      const y = Math.floor(id / columns) * TILE;
+      const { x, y, w, h } = tileRect(doc.data, id);
       const behavior = tileBehavior(tile);
       if (getProp(tile, "collisione") === true) {
         context.fillStyle = "rgba(230, 40, 40, 0.45)";
-        context.fillRect(x, y, TILE, TILE);
+        context.fillRect(x, y, w, h);
       }
       if (behavior) {
         context.fillStyle = behavior === "erba-alta" ? "rgba(60,200,80,.8)" : behavior === "acqua" ? "rgba(60,120,240,.85)" : "rgba(240,80,200,.85)";
-        context.fillRect(x + 10, y + 1, 5, 5);
+        const size = Math.min(5, w - 1, h - 1);
+        context.fillRect(x + w - size - 1, y + 1, size, size);
       }
       if (tile?.animation?.length) {
         context.fillStyle = "#ffe14d";
@@ -892,30 +916,37 @@ export function TilesetView() {
     }
     const selected = editor.selectedTile;
     if (selected && selected.tileset === doc.path) {
+      const { x, y, w, h } = tileRect(doc.data, selected.id);
       context.strokeStyle = "#ff3b3b";
       context.lineWidth = 1;
-      context.strokeRect((selected.id % columns) * TILE + 0.5, Math.floor(selected.id / columns) * TILE + 0.5, TILE - 1, TILE - 1);
+      context.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     }
   }, [doc, editor.version]);
 
-  if (!doc) return <div className="vuoto">Nessun tileset con immagine nel progetto.</div>;
+  if (!doc?.built.image) return <div className="vuoto">Nessun tileset con immagine nel progetto.</div>;
   return (
     <div className="vista-tileset">
       <div className="palette-testa">
-        <select value={doc.path} onChange={(event) => setPath(event.target.value)}>
-          {list.map((item) => <option key={item.path} value={item.path}>{tilesetLabel(item.path)}{item.dirty ? " ●" : ""}</option>)}
+        <select aria-label="Tileset del progetto" value={doc.path} onChange={(event) => setPath(event.target.value)}>
+          {list.map((item) => <option key={item.path} value={item.path}>{tilesetLabel(item.path, item.data.name)}{item.dirty ? " ●" : ""}</option>)}
         </select>
         <span className="nota">Clicca una tile per modificarne le proprietà. Quadratino verde = erba alta, blu = acqua, rosa = altro comportamento, rosso = blocca, ~ = animata.</span>
       </div>
       <canvas
         ref={canvas}
-        style={{ width: doc.built.columns * TILE * scale }}
+        style={{ width: doc.built.image.width * scale }}
         onMouseDown={(event) => {
-          const rect = canvas.current!.getBoundingClientRect();
-          const x = Math.floor((event.clientX - rect.left) / scale / TILE);
-          const y = Math.floor((event.clientY - rect.top) / scale / TILE);
+          const element = event.currentTarget;
+          const rect = element.getBoundingClientRect();
+          const px = (event.clientX - rect.left) * element.width / rect.width;
+          const py = (event.clientY - rect.top) * element.height / rect.height;
+          const { margin = 0, spacing = 0, tilewidth, tileheight } = doc.data;
+          const x = Math.floor((px - margin) / (tilewidth + spacing));
+          const y = Math.floor((py - margin) / (tileheight + spacing));
+          if (x < 0 || x >= doc.built.columns || y < 0) return;
           const id = y * doc.built.columns + x;
-          if (id < (doc.data.tilecount || 0)) {
+          const tile = tileRect(doc.data, id);
+          if (id < doc.data.tilecount && px < tile.x + tile.w && py < tile.y + tile.h) {
             editor.selectedTile = { tileset: doc.path, id };
             editor.changed();
           }
@@ -934,7 +965,7 @@ export function TilePanel() {
   const set = (name: string, value: unknown, type?: string) => editor.setTileProperty(selected, name, value, type);
   return (
     <div className="sezione modulo">
-      <div className="titolo-sezione">Tile #{selected.id} — {tilesetLabel(selected.tileset)}</div>
+      <div className="titolo-sezione">Tile #{selected.id} — {tilesetLabel(selected.tileset, doc?.data.name)}</div>
       <TilePreview cell={selected} />
       <Row label="Elemento" hint="Nome descrittivo (in Tiled: proprietà Elemento)">
         <input value={getString(tile, "Elemento")} onChange={(event) => set("Elemento", event.target.value)} />
@@ -1029,7 +1060,7 @@ export function NewMapDialog() {
               checked={form.tilesets.includes(doc.path)}
               onChange={(event) => setForm({ ...form, tilesets: event.target.checked ? [...form.tilesets, doc.path] : form.tilesets.filter((item) => item !== doc.path) })}
             />
-            {tilesetLabel(doc.path)} <small>({doc.data.tilecount} tile{doc.built.image ? "" : ", sprite"})</small>
+            {tilesetLabel(doc.path, doc.data.name)} <small>({doc.data.tilecount} tile{doc.built.image ? "" : ", sprite"})</small>
           </label>
         ))}
         <label className="spunta">

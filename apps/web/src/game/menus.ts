@@ -147,6 +147,7 @@ async function useItemOutside(game: Game, id: string, item: ItemData, creature: 
     }
     delete creature.stato;
     delete creature.sonno;
+    delete creature.tossina;
     game.addItem(id, -1);
     play("heal");
     await game.say(`${name} sta di nuovo bene!`);

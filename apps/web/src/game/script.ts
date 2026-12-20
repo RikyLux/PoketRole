@@ -153,7 +153,9 @@ async function execute(context: Context, nodes: ScriptNode[]): Promise<void> {
           break;
         }
         const enemy = createCreature(game.world.data, first, level);
-        context.outcome = await battle(game, { kind: "selvatico", enemies: [enemy], background: overworld.map.battleBackground });
+        context.outcome = await battle(game, {
+          kind: "selvatico", enemies: [enemy], background: overworld.map.battleBackground, weather: overworld.map.battleWeather,
+        });
         if (context.outcome === "perso") {
           await whiteOut(game, overworld);
           context.stopped = true;
@@ -321,6 +323,7 @@ async function trainerBattle(context: Context, event: MapEvent): Promise<BattleO
     kind: "allenatore",
     enemies,
     background: overworld.map.battleBackground,
+    weather: overworld.map.battleWeather,
     trainer: {
       name,
       sprite: event.sprite,

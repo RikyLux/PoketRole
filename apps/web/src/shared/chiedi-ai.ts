@@ -7,6 +7,8 @@
  * e `window.chiediAI.open()` apre la chat già compilata. Se lo strumento non è avviato la pagina
  * funziona come prima. `CHIEDI_AI=0` lo disattiva; nei test automatici non viene caricato.
  */
+import { withWorld } from "./mondo.ts";
+
 export type AiInfo = { attivo: boolean; porta: number; cartella: string; progetto: string; schizzi: string };
 export type AiState = "attesa" | "pronto" | "assente";
 export type AiRequest = { text: string; context?: string; files?: string[]; newChat?: boolean };
@@ -35,7 +37,7 @@ export function loadChiediAI(app: string): Promise<AiState> {
     if (window.chiediAI) return "pronto";
     if (navigator.webdriver || !loopback()) return "assente";
     try {
-      const response = await fetch(new URL("ai", API), { cache: "no-store" });
+      const response = await fetch(withWorld(new URL("ai", API)), { cache: "no-store" });
       if (!response.ok) return "assente";
       info = (await response.json()) as AiInfo;
     } catch {

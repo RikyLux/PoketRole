@@ -9,6 +9,11 @@ export const STAT_NAMES: Record<Stat | "precisione" | "elusione", string> = {
 };
 
 export type StatusCondition = "par" | "son" | "vel" | "sco" | "gel";
+export type BattleWeather = "pioggia" | "sole" | "sabbia" | "grandine";
+export type DamageClass = "fisica" | "speciale";
+export const MOVE_CATEGORY_LABEL: Record<DamageClass | "stato", string> = {
+  fisica: "Fisica", speciale: "Speciale", stato: "Stato",
+};
 export const STATUS_LABEL: Record<StatusCondition, string> = { par: "PAR", son: "SON", vel: "VEL", sco: "SCO", gel: "GEL" };
 export const STATUS_COLOR: Record<StatusCondition, string> = { par: "#c8a800", son: "#8890a0", vel: "#a050c0", sco: "#e06030", gel: "#60b8e0" };
 
@@ -33,11 +38,20 @@ export type MoveData = {
   nome: string;
   tipo: string;
   categoria: "danno" | "stato";
+  /** Per le mosse di danno. Se omessa, la classe dipende dal tipo effettivo. */
+  classeDanno?: DamageClass;
   potenza: number;
   precisione: number;
   pp: number;
   priorita?: number;
   effetto?: MoveEffect;
+  /** Metadati della tabella di lotta di Emerald. */
+  emerald?: {
+    effetto: string;
+    probabilita: number;
+    bersaglio: string;
+    flag: string[];
+  };
   descrizione?: string;
   /** Animazione: "colpo", "fiamma", "foglie", "onda", "lampo", "polvere", "aura". */
   animazione?: string;
@@ -126,6 +140,49 @@ export type FrameAnimationData = {
 
 export type TypeData = { colore: string };
 
+/**
+ * Parametri numerici delle formule di lotta, crescita e cattura (terza generazione).
+ * Tutti facoltativi in `gioco.json`: i valori mancanti usano i default gen-3 di `DEFAULT_RULES`.
+ * Modificabili dalla scheda Formule del Dex.
+ */
+export type RulesConfig = {
+  /** Valore massimo dei geni (IV) sorteggiati per statistica. */
+  ivMax: number;
+  /** Bonus fisso sui PS massimi (oltre a livello). */
+  psBonus: number;
+  /** Bonus fisso sulle altre statistiche. */
+  statBonus: number;
+  /** Probabilità di brutto colpo = 1 su questo valore. */
+  bruttoColpo: number;
+  /** Moltiplicatore del danno con un brutto colpo. */
+  bruttoColpoMolt: number;
+  /** Bonus di tipo (STAB): danno ×questo se la mossa è dello stesso tipo di chi la usa. */
+  stab: number;
+  /** Termine additivo finale nella formula del danno. */
+  dannoBase: number;
+  /** Estremi della variazione casuale del danno, in percentuale. */
+  dannoVarMin: number;
+  dannoVarMax: number;
+  /** Esperienza = base × livello ÷ questo divisore. */
+  espDivisore: number;
+  /** Moltiplicatore dell'esperienza contro gli allenatori. */
+  espAllenatore: number;
+  /** In cattura, moltiplicatore se il bersaglio dorme o è congelato. */
+  catturaSonnoGelo: number;
+  /** In cattura, moltiplicatore per gli altri stati alterati. */
+  catturaAltroStato: number;
+  /** Fuga: peso della velocità del giocatore. */
+  fugaBase: number;
+  /** Fuga: bonus per ogni tentativo. */
+  fugaTentativo: number;
+  /** La paralisi divide la velocità per questo valore. */
+  velParalisi: number;
+  /** La scottatura divide l'Attacco fisico per questo valore. */
+  scottaturaMeta: number;
+  /** Danno da veleno/scottatura a fine turno = PS max ÷ questo valore. */
+  dannoStatoFrazione: number;
+};
+
 export type GameData = {
   nome: string;
   versione: string;
@@ -149,11 +206,17 @@ export type GameData = {
   tipi: Record<string, TypeData>;
   /** efficacia[attaccante][difensore] = moltiplicatore (assente = 1). */
   efficacia: Record<string, Record<string, number>>;
-  /** Tipi le cui mosse usano Attacco e Difesa (il resto usa le statistiche speciali, come nella terza generazione). */
+  /** Tipi fisici per le mosse che seguono la classificazione predefinita. */
   fisici: string[];
   mosse: Record<string, MoveData>;
   specie: Record<string, SpeciesData>;
+  /** Sostituzioni per gli ID delle specie ritirate da questo mondo, usate nei salvataggi. */
+  sostituzioniSpecie?: Record<string, string>;
   oggetti: Record<string, ItemData>;
+  /** Oggetti chiave per le azioni nei luoghi attrezzati. */
+  esplorazione?: { navigazione?: string; pesca?: string };
   /** Sfondo per le lotte: colori del cielo/terreno. */
   sfondi?: Record<string, BattleBackground>;
+  /** Parametri delle formule (lotta, crescita, cattura). Assente = default gen-3. */
+  regole?: Partial<RulesConfig>;
 };

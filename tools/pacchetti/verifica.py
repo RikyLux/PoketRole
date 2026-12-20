@@ -68,6 +68,12 @@ def check(game: Path, data: dict | None = None, strict_maps: set[str] | None = N
     # 2. Tileset: file .tsj e immagini.
     tilesets: dict[Path, dict] = {}
 
+    def check_tileset_images(path: Path, ts: dict):
+        images = [entry["image"] for entry in [ts, *ts.get("tiles", [])] if entry.get("image")]
+        for image in images:
+            if not resolve(path, image).is_file():
+                problems.append(f"{path.relative_to(game).as_posix()}: immagine mancante {image}")
+
     def tileset(path: Path) -> dict | None:
         if path not in tilesets:
             try:
@@ -75,11 +81,7 @@ def check(game: Path, data: dict | None = None, strict_maps: set[str] | None = N
             except (OSError, ValueError) as error:
                 problems.append(f"{path.relative_to(game).as_posix()}: tileset illeggibile ({error})")
                 tilesets[path] = {}
-            ts = tilesets[path]
-            images = ([ts["image"]] if ts.get("image") else []) + [t["image"] for t in ts.get("tiles", []) if t.get("image")]
-            for image in images:
-                if not resolve(path, image).exists():
-                    problems.append(f"{path.relative_to(game).as_posix()}: immagine mancante {image}")
+            check_tileset_images(path, tilesets[path])
         return tilesets[path] or None
 
     # 3. Mappe ed eventi.
@@ -91,7 +93,11 @@ def check(game: Path, data: dict | None = None, strict_maps: set[str] | None = N
             problems.append(f"gioco.json/mappe: mappa mancante {rel}")
             continue
         tmj = json.loads(path.read_text(encoding="utf-8"))
-        maps[Path(rel).stem] = tmj
+        mid = Path(rel).stem
+        if mid in maps:
+            problems.append(f"{rel}: id mappa duplicato «{mid}»")
+        else:
+            maps[mid] = tmj
         for ref in tmj.get("tilesets", []):
             if ref.get("source"):
                 ts_path = resolve(path, ref["source"])
@@ -99,6 +105,8 @@ def check(game: Path, data: dict | None = None, strict_maps: set[str] | None = N
                     problems.append(f"{rel}: tileset mancante {ref['source']}")
                 else:
                     tileset(ts_path)
+            else:
+                check_tileset_images(path, ref)
     names = {mid: {o.get("name"): o for layer in tmj["layers"] for o in layer.get("objects", [])} for mid, tmj in maps.items()}
     species, items, sprites = data.get("specie", {}), data.get("oggetti", {}), data.get("sprite", {})
     strict = strict_maps or set()

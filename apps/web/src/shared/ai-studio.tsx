@@ -6,6 +6,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { aiInfo, aiState, askAI, retryChiediAI, saveSketch, subscribeAI } from "./chiedi-ai.ts";
+import mapPrompt from "../../../../docs/PROMPT-MAPPE.md?raw";
+import { activeWorld } from "./mondo.ts";
 import { PALETTE } from "./schizzo.ts";
 import "./ai-studio.css";
 
@@ -19,7 +21,7 @@ type KindInfo = { label: string; richiesta: string; placeholder: string; size: [
 const KINDS: Record<AiKind, KindInfo> = {
   mappa: {
     label: "Mappa", richiesta: "Crea o modifica la mappa", size: [480, 320], cell: [16, 16], brush: 4, transparent: false,
-    placeholder: "Es. un villaggio sul mare da 30×20 celle: tre case a nord, un porto a sud-est, erba alta a ovest, uscita verso il percorso a est. Collegalo a borgo-limelume.",
+    placeholder: "Es. un borgo fluviale da 26×20 celle. Collega l'ingresso a ovest alla piazza, alle due case e al ponte verso il frutteto. Usa i tileset EM.",
   },
   eventi: {
     label: "Eventi", richiesta: "Aggiungi o modifica gli eventi", size: [480, 320], cell: [16, 16], brush: 4, transparent: false,
@@ -486,14 +488,18 @@ export function AiStudio({ open, app, kind: initialKind = "mappa", backgrounds =
       if (legend.length && ["mappa", "eventi", "altro"].includes(kind)) lines.push(`- Legenda dei colori: ${legend.join("; ")}.`);
       if (!["mappa", "eventi", "altro"].includes(kind)) lines.push("- È una bozza in pixel: rifinisci tu il disegno nello stile del progetto.");
     }
+    if (kind === "mappa") lines.push("", mapPrompt.trim());
     return lines.join("\n");
   }
 
   function composeContext() {
     const paths = aiInfo();
+    const active = activeWorld();
+    const world = active && /^[a-z0-9-]+$/.test(active) ? active : null;
     return [
       context().trim(),
-      paths?.progetto ? `Progetto di gioco: ${paths.progetto}` : "",
+      world ? `Mondo attivo: ${world}` : "",
+      paths?.progetto ? `Progetto di gioco: ${paths.progetto}` : world ? `Progetto di gioco nel repository: assets/${world}` : "",
       "Guida per l'AI: docs/GUIDA-AI.md (mappe, eventi, sprite, animazioni, tile e verifiche).",
       "L'editor tiene i dati in memoria: dopo aver scritto i file l'utente ricarica la pagina (F5); se hai il controllo della pagina ricaricala tu.",
     ].filter(Boolean).join("\n").slice(0, 3000);

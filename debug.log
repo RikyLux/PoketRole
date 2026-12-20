@@ -1,0 +1,1 @@
+[1220/092709.266:WARNING:services\audio\sync_reader.cc:168] ASR: No room in socket buffer.: È in corso la chiusura della pipe. (0xE8)

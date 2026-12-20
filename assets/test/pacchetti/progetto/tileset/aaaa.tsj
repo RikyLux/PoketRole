@@ -1,0 +1,15 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "name": "AAAA",
+  "tilewidth": 16,
+  "tileheight": 16,
+  "tilecount": 40,
+  "columns": 20,
+  "margin": 0,
+  "spacing": 0,
+  "image": "frontier_logo.png",
+  "imagewidth": 328,
+  "imageheight": 40
+}

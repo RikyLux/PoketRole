@@ -510,8 +510,8 @@ export function MapCanvas() {
 /** Chi vuole sapere su quale cella si trova il mouse (barra di stato) senza ridisegnare tutto. */
 export const hoverListeners = new Set<(cell: { x: number; y: number }) => void>();
 
-export function tilesetLabel(path: string) {
-  return path.split("/").pop()!.replace(/\.tsj$/i, "");
+export function tilesetLabel(path: string, name?: string) {
+  return name?.trim() || path.split("/").pop()!.replace(/\.tsj$/i, "");
 }
 
 export function resolveTileset(docPath: string, source: string) {

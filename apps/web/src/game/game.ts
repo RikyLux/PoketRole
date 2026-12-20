@@ -1,6 +1,6 @@
 import type { Creature } from "../shared/rules.ts";
-import { healCreature } from "../shared/rules.ts";
-import { parseDirection, type Direction } from "../shared/tiled.ts";
+import { expForLevel, healCreature, initialMoves, maxHp } from "../shared/rules.ts";
+import { isWater, parseDirection, type Direction } from "../shared/tiled.ts";
 import { playMusic } from "./audio.ts";
 import { Input } from "./input.ts";
 import { Message, SCREEN_H, SCREEN_W, yesNo, type MessageOptions } from "./ui.ts";
@@ -30,9 +30,85 @@ export type SaveState = {
   catturati: string[];
   tempo: number;
   cura: { mappa: string; x: number; y: number };
+  mosseEmerald?: true;
 };
 
 export type Options = { textSpeed: number; music: boolean };
+
+export function readSave(world: World): SaveState | undefined {
+  try {
+    const state = JSON.parse(localStorage.getItem(saveKey(world)) ?? "null") as SaveState | null;
+    if (!state || state.versione !== 1 || !world.maps.has(state.posizione.mappa)) return undefined;
+    const data = world.data;
+    state.box ??= [];
+    if (data.sostituzioniSpecie) {
+      const currentSpecies = (id: string) => {
+        const replacement = data.sostituzioniSpecie?.[id];
+        return replacement && Object.hasOwn(data.specie, replacement) && !Object.hasOwn(data.specie, id) ? replacement : id;
+      };
+      for (const creature of [...state.squadra, ...state.box]) {
+        const replacement = currentSpecies(creature.specie);
+        if (replacement === creature.specie) continue;
+        creature.specie = replacement;
+        const growth = data.specie[replacement]!.crescita;
+        const minimumExp = expForLevel(growth, creature.livello);
+        const maximumExp = creature.livello < 100 ? expForLevel(growth, creature.livello + 1) - 1 : Infinity;
+        creature.exp = Math.max(minimumExp, Math.min(creature.exp, maximumExp));
+        creature.ps = Math.min(creature.ps, maxHp(data, creature));
+        creature.mosse = initialMoves(data, replacement, creature.livello);
+      }
+      state.visti = [...new Set((state.visti ?? []).map(currentSpecies))];
+      state.catturati = [...new Set((state.catturati ?? []).map(currentSpecies))];
+    }
+    state.squadra = state.squadra.filter((creature) => data.specie[creature.specie]);
+    state.box = state.box.filter((creature) => data.specie[creature.specie]);
+    // Una revisione della mappa può aver occupato una vecchia cella di salvataggio.
+    for (const position of [state.posizione, state.cura]) {
+      if (!position) continue;
+      const map = world.maps.get(position.mappa);
+      if (!map) continue;
+      const canStand = (x: number, y: number) => {
+        const index = y * map.width + x;
+        return x >= 0 && y >= 0 && x < map.width && y < map.height
+          && !map.collision[index] && (!isWater(map.behaviors[index])
+            || (map.navigable && fieldItem(data.esplorazione?.navigazione, state.zaino)));
+      };
+      if (canStand(position.x, position.y)) continue;
+      const distance = ({ x, y }: { x: number; y: number }) => Math.abs(x - position.x) + Math.abs(y - position.y);
+      const spawn = map.events.filter((event) => event.type === "spawn" && canStand(event.x, event.y))
+        .sort((a, b) => distance(a) - distance(b))[0];
+      if (spawn) Object.assign(position, { x: spawn.x, y: spawn.y });
+    }
+    const migrateEmerald = !state.mosseEmerald && Object.values(data.mosse).some((move) => move.emerald);
+    for (const creature of [...state.squadra, ...state.box]) {
+      const species = data.specie[creature.specie]!;
+      if (migrateEmerald && species.pacchetto === "emerald"
+          && species.mosse.some(([, id]) => data.mosse[id]?.emerald)
+          && !creature.mosse.some(({ id }) => data.mosse[id]?.emerald)) {
+        creature.mosse = initialMoves(data, creature.specie, creature.livello);
+        continue;
+      }
+      const validMoves = creature.mosse.filter(({ id }) => Object.hasOwn(data.mosse, id));
+      if (validMoves.length === creature.mosse.length) continue;
+      const replacements = initialMoves(data, creature.specie, creature.livello)
+        .filter(({ id }) => !validMoves.some((slot) => slot.id === id));
+      const availableSlots = Math.min(4, creature.mosse.length) - validMoves.length;
+      creature.mosse = [...validMoves, ...replacements.slice(Math.max(0, replacements.length - availableSlots))];
+    }
+    if (migrateEmerald) state.mosseEmerald = true;
+    return state;
+  } catch {
+    return undefined;
+  }
+}
+
+function saveKey(world: World) {
+  return `poketrole/salvataggio/${world.data.nome}`;
+}
+
+function fieldItem(item: string | undefined, bag: Record<string, number>) {
+  return item !== undefined && (bag[item] ?? 0) > 0;
+}
 
 export class Game {
   readonly input: Input;
@@ -68,11 +144,15 @@ export class Game {
   }
 
   get saveKey() {
-    return `poketrole/salvataggio/${this.world.data.nome}`;
+    return saveKey(this.world);
   }
 
   get optionsKey() {
     return "poketrole/opzioni";
+  }
+
+  hasFieldItem(action: "navigazione" | "pesca") {
+    return fieldItem(this.world.data.esplorazione?.[action], this.state.zaino);
   }
 
   saveOptions() {
@@ -101,6 +181,7 @@ export class Game {
       catturati: [],
       tempo: 0,
       cura: { mappa: map.id, x, y },
+      mosseEmerald: Object.values(data.mosse).some((move) => move.emerald) ? true : undefined,
     };
   }
 
@@ -113,15 +194,7 @@ export class Game {
   }
 
   loadSave(): SaveState | undefined {
-    try {
-      const state = JSON.parse(localStorage.getItem(this.saveKey) ?? "null") as SaveState | null;
-      if (!state || state.versione !== 1 || !this.world.maps.has(state.posizione.mappa)) return undefined;
-      state.squadra = state.squadra.filter((creature) => this.world.data.specie[creature.specie]);
-      state.box = (state.box ?? []).filter((creature) => this.world.data.specie[creature.specie]);
-      return state;
-    } catch {
-      return undefined;
-    }
+    return readSave(this.world);
   }
 
   writeSave() {

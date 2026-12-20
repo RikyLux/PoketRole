@@ -1,6 +1,9 @@
 node_modules/
 .npm-cache/
+__pycache__/
 dist/
 local-data/
 test-results/
 playwright-report/
+
+emerald/

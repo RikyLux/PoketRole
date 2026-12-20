@@ -1,8 +1,9 @@
 import { copyFile, cp, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
-import { dirname, extname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
+import { createWorld, listPackages } from "./mondi.ts";
 
 /** Estensioni che l'editor può leggere e scrivere nella cartella del progetto. */
 const WRITABLE = new Set([".tmj", ".tsj", ".json", ".png"]);
@@ -72,6 +73,31 @@ async function listFiles(root: string, folder = ""): Promise<string[]> {
 const exists = (path: string) => stat(path).then(() => true, () => false);
 const stamp = () => new Date().toISOString().replace(/[:.]/g, "-");
 
+/** Id valido per un Mondo (cartella sotto `assets/`): solo minuscole, cifre e trattini. */
+const WORLD_ID = /^[a-z0-9-]+$/;
+
+/** Elenca i Mondi: le cartelle di `assetsDir` che contengono un `gioco.json`. */
+async function listWorlds(assetsDir: string, baseId: string) {
+  const entries = await readdir(assetsDir, { withFileTypes: true }).catch(() => []);
+  const worlds: { id: string; nome: string; base: boolean; mappe: number; anteprima: boolean }[] = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !WORLD_ID.test(entry.name)) continue;
+    const root = join(assetsDir, entry.name);
+    const text = await readFile(join(root, "gioco.json"), "utf8").catch(() => undefined);
+    if (!text) continue;
+    let nome = entry.name;
+    let mappe = 0;
+    try {
+      const data = JSON.parse(text) as { nome?: string; mappe?: string[] };
+      nome = String(data.nome ?? entry.name);
+      if (Array.isArray(data.mappe)) mappe = data.mappe.length;
+    } catch { /* nome di ripiego */ }
+    worlds.push({ id: entry.name, nome, base: entry.name === baseId, mappe, anteprima: await exists(join(root, "anteprima-mappa.png")) });
+  }
+  worlds.sort((a, b) => (a.base === b.base ? a.nome.localeCompare(b.nome) : a.base ? -1 : 1));
+  return worlds;
+}
+
 async function serveFile(root: string, prefix: string, request: IncomingMessage, response: ServerResponse, pathname: string) {
   const path = inside(root, decodeURIComponent(pathname.slice(prefix.length)));
   if (!path) return send(response, 403, { errore: "Percorso non consentito." });
@@ -107,8 +133,18 @@ async function libraryIndex(root: string) {
  * - `POST /api/schizzo?nome=<testo>` salva il disegno dello studio AI in `local-data/schizzi-ai`.
  */
 export function projectMiddleware(projectRoot: string, backupRoot?: string, libraryRoot?: string, ai?: AiOptions) {
-  const root = resolve(projectRoot);
+  const baseRoot = resolve(projectRoot);
+  /** Cartella che contiene tutti i Mondi (di solito `assets/`). */
+  const assetsDir = dirname(baseRoot);
+  const baseId = basename(baseRoot);
   const library = libraryRoot ? resolve(libraryRoot) : undefined;
+
+  /** Radice del Mondo richiesto (`?mondo=<id>`); in mancanza, il Mondo base. */
+  function worldRoot(url: URL) {
+    const mondo = url.searchParams.get("mondo");
+    if (mondo && WORLD_ID.test(mondo) && inside(assetsDir, mondo)) return join(assetsDir, mondo);
+    return baseRoot;
+  }
 
   async function backup(relativePath: string, path: string, folder = "") {
     if (!backupRoot || !await exists(path)) return;
@@ -120,7 +156,24 @@ export function projectMiddleware(projectRoot: string, backupRoot?: string, libr
   return async (request: IncomingMessage, response: ServerResponse, next: () => void) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     const method = request.method ?? "GET";
+    const root = worldRoot(url);
     try {
+      if (url.pathname === "/api/mondi" && method === "GET") {
+        return send(response, 200, { mondi: await listWorlds(assetsDir, baseId), base: baseId });
+      }
+      if (url.pathname === "/api/pacchetti" && method === "GET") {
+        return send(response, 200, { pacchetti: await listPackages(root) });
+      }
+      if (url.pathname === "/api/mondi" && method === "POST") {
+        const payload = JSON.parse((await body(request)).toString("utf8") || "{}") as { nome?: string; pacchetti?: string[] };
+        try {
+          const world = await createWorld(assetsDir, baseRoot, String(payload.nome ?? ""),
+            Array.isArray(payload.pacchetti) ? payload.pacchetti.map(String) : []);
+          return send(response, 200, { ok: true, ...world });
+        } catch (error) {
+          return send(response, 400, { errore: error instanceof Error ? error.message : String(error) });
+        }
+      }
       if (url.pathname.startsWith("/progetto/") && (method === "GET" || method === "HEAD")) {
         return await serveFile(root, "/progetto/", request, response, url.pathname);
       }

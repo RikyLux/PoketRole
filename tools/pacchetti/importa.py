@@ -153,10 +153,16 @@ class Importer:
         self.maps_out = game / "tiled" / self.id
         self.durata = int(manifest.get("durata", 120))
         self.overrides = manifest.get("fotogrammi", {})
-        self.new = {k: {} for k in ("sprite", "animazioni", "specie", "oggetti", "sfondi")}
+        self.new = {k: {} for k in ("sprite", "animazioni", "specie", "oggetti", "sfondi", "mosse")}
         self.transitions: list[str] = []
         self.maps: list[str] = []
-        self.generated_tsj: set[str] = set()  # tileset/<nome>.tsj creati da png + json
+        # Definizioni globali portate dal pacchetto (tipi/efficacia/fisici/regole).
+        self.types_add: dict = {}
+        self.efficacia_add: dict = {}
+        self.fisici_add: list[str] = []
+        self.regole_add: dict = {}
+        self.learnsets: dict = {}  # cid creatura → [[livello, id mossa], ...] da learnset.json
+        self.tileset_paths: set[str] = set()
 
     # Percorsi.
     def rel(self, path: Path) -> str:
@@ -209,10 +215,26 @@ class Importer:
 
     # Tileset.
     def tilesets(self):
-        for path in self.pngs("tileset", recursive=False):
+        used_images: set[Path] = set()
+        for path in sorted((self.pack / "tileset").rglob("*.tsj")):
+            where = self.rel(path)
+            ts = load_json(path, self.report, where)
+            if not isinstance(ts, dict):
+                if ts is not None:
+                    self.report.error(where, "il tileset deve essere un oggetto JSON")
+                continue
+            used_images.update(self.tileset_images(ts, path, self.out / where))
+            self.tileset_paths.add(where)
+            if not self.dry:
+                target = self.out / where
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(json.dumps(ts, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            self.report.count("tileset")
+
+        for path in self.pngs("tileset"):
             sidecar_tsj = path.with_suffix(".tsj")
-            if sidecar_tsj.exists():
-                continue  # lo copia il ramo .tsj
+            if self.rel(sidecar_tsj) in self.tileset_paths or path.resolve() in used_images:
+                continue
             im = self.image(path)
             if im is None:
                 continue
@@ -246,7 +268,7 @@ class Importer:
                         else:
                             tile.setdefault("properties", []).append({"name": name, "type": "string", "value": str(value)})
             name = split_size(path.stem)[0]
-            image_rel = self.save(im, f"tileset/{path.name}")
+            self.save(im, where)
             tsj = {
                 "type": "tileset", "version": "1.10", "tiledversion": "1.11.0", "name": meta.get("nome", name),
                 "tilewidth": T, "tileheight": T, "tilecount": columns * rows, "columns": columns,
@@ -254,34 +276,36 @@ class Importer:
                 "tiles": [tiles[k] for k in sorted(tiles)],
                 "properties": [{"name": "pacchetto", "type": "string", "value": self.id}],
             }
-            self.generated_tsj.add(f"tileset/{name}.tsj")
-            if not self.dry:
-                (self.out / "tileset").mkdir(parents=True, exist_ok=True)
-                (self.out / "tileset" / f"{name}.tsj").write_text(json.dumps(tsj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-            self.report.count("tileset")
-            del image_rel
-        for path in sorted((self.pack / "tileset").glob("*.tsj")) if (self.pack / "tileset").exists() else []:
-            ts = load_json(path, self.report, self.rel(path))
-            if not ts:
+            relative = self.rel(path.with_name(f"{name}.tsj"))
+            if relative in self.tileset_paths:
+                self.report.error(where, f"più tileset usano il percorso {relative}")
                 continue
-            images = ([ts["image"]] if ts.get("image") else []) + [t["image"] for t in ts.get("tiles", []) if t.get("image")]
-            for image in images:
-                src = (path.parent / image).resolve()
-                if not src.exists():
-                    self.report.error(self.rel(path), f"immagine mancante {image}")
-                    continue
-                try:
-                    inside = src.relative_to(self.pack.resolve()).as_posix()
-                except ValueError:
-                    self.report.error(self.rel(path), f"{image} è fuori dal pacchetto")
-                    continue
-                im = self.image(src)
-                if im is not None:
-                    self.save(im, inside)
+            self.tileset_paths.add(relative)
             if not self.dry:
-                (self.out / "tileset").mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(path, self.out / "tileset" / path.name)
+                (self.out / relative).write_text(json.dumps(tsj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             self.report.count("tileset")
+
+    def tileset_images(self, tileset: dict, source: Path, target: Path) -> set[Path]:
+        images: set[Path] = set()
+        for owner in [tileset, *tileset.get("tiles", [])]:
+            image = owner.get("image")
+            if not image:
+                continue
+            src = (source.parent / image).resolve()
+            try:
+                inside = src.relative_to(self.pack.resolve()).as_posix()
+            except ValueError:
+                self.report.error(self.rel(source), f"{image} è fuori dal pacchetto")
+                continue
+            if not src.is_file():
+                self.report.error(self.rel(source), f"immagine mancante {image}")
+                continue
+            images.add(src)
+            im = self.image(src)
+            if im is not None:
+                self.save(im, inside)
+                owner["image"] = os.path.relpath(self.out / inside, target.parent).replace(os.sep, "/")
+        return images
 
     def tile_range(self, key: str, count: int, where: str) -> list[int]:
         ids = []
@@ -332,8 +356,8 @@ class Importer:
         base = self.pack / "creature"
         if not base.exists():
             return
-        types = set(self.data.get("tipi", {}))
-        moves = self.data.get("mosse", {})
+        types = set(self.data.get("tipi", {})) | set(self.types_add)
+        moves = {**self.data.get("mosse", {}), **self.new["mosse"]}
         for folder in sorted(p for p in base.iterdir() if p.is_dir()):
             cid = slug(folder.name)
             where = self.rel(folder)
@@ -365,7 +389,9 @@ class Importer:
             for t in set(sheet.get("tipi", [])) - types:
                 self.report.warn(where, f"tipo sconosciuto «{t}» (tipi del progetto: {', '.join(sorted(types))})")
             learn = []
-            for level, move in sheet.get("mosse", []):
+            # Il learnset del pacchetto (learnset.json) ha la precedenza sulla scheda.
+            source_moves = self.learnsets.get(cid, sheet.get("mosse", []))
+            for level, move in source_moves:
                 if move in moves:
                     learn.append([int(level), move])
                 else:
@@ -475,13 +501,26 @@ class Importer:
         base = self.pack / "mappe"
         if not base.exists():
             return
-        for path in sorted(base.glob("*.tmj")):
-            tmj = load_json(path, self.report, self.rel(path))
-            if not tmj:
+        existing_ids = {
+            Path(rel).stem.casefold() for rel in self.data.get("mappe", [])
+            if not rel.startswith(f"tiled/{self.id}/")
+        }
+        for path in sorted(base.rglob("*.tmj")):
+            where = self.rel(path)
+            map_id = path.stem.casefold()
+            if map_id in existing_ids:
+                self.report.error(where, f"id mappa duplicato «{path.stem}»")
                 continue
-            target = self.maps_out / path.name
+            existing_ids.add(map_id)
+            tmj = load_json(path, self.report, where)
+            if not isinstance(tmj, dict):
+                if tmj is not None:
+                    self.report.error(where, "la mappa deve essere un oggetto JSON")
+                continue
+            target = self.maps_out / path.relative_to(base)
             for ref in tmj.get("tilesets", []):
                 if not ref.get("source"):
+                    self.tileset_images(ref, path, target)
                     continue
                 src = (path.parent / ref["source"]).resolve()
                 try:
@@ -489,20 +528,78 @@ class Importer:
                 except ValueError:
                     self.report.error(self.rel(path), f"tileset {ref['source']} fuori dal pacchetto")
                     continue
-                if not src.exists() and inside not in self.generated_tsj:
-                    self.report.error(self.rel(path), f"tileset mancante {ref['source']} "
-                                                      "(serve tileset/<nome>.tsj oppure tileset/<nome>.png)")
-                ref["source"] = os.path.relpath(self.out / inside, self.maps_out).replace(os.sep, "/")
+                if inside not in self.tileset_paths:
+                    self.report.error(where, f"tileset mancante {ref['source']} "
+                                             "(serve un .tsj o un .png nella cartella tileset/)")
+                ref["source"] = os.path.relpath(self.out / inside, target.parent).replace(os.sep, "/")
             if not self.dry:
-                self.maps_out.mkdir(parents=True, exist_ok=True)
+                target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(json.dumps(tmj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             self.maps.append(target.relative_to(self.game).as_posix())
             self.report.count("mappe")
+
+    # Definizioni globali: tipi + efficacia (tipi.json), mosse (mosse.json), regole (regole.json).
+    def definitions(self):
+        tipi_file = self.pack / "tipi.json"
+        if tipi_file.exists():
+            block = load_json(tipi_file, self.report, "tipi.json") or {}
+            for name, info in (block.get("tipi") or {}).items():
+                colore = (info or {}).get("colore") if isinstance(info, dict) else None
+                self.types_add[name] = {"colore": colore or "#8a8f98"}
+            for att, row in (block.get("efficacia") or {}).items():
+                clean = {d: float(m) for d, m in row.items() if isinstance(m, (int, float))}
+                if clean:
+                    self.efficacia_add[att] = clean
+            self.fisici_add = [t for t in (block.get("fisici") or []) if isinstance(t, str)]
+            self.report.count("tipi", len(self.types_add))
+
+        mosse_file = self.pack / "mosse.json"
+        if mosse_file.exists():
+            block = load_json(mosse_file, self.report, "mosse.json") or {}
+            known_types = set(self.data.get("tipi", {})) | set(self.types_add)
+            for mid, move in block.items():
+                if not isinstance(move, dict):
+                    self.report.warn("mosse.json", f"«{mid}» ignorata (non è un oggetto)")
+                    continue
+                entry = {
+                    "nome": move.get("nome", mid),
+                    "tipo": move.get("tipo", "Normale"),
+                    "categoria": move.get("categoria", "danno") if move.get("categoria") in ("danno", "stato") else "danno",
+                    "potenza": int(move.get("potenza", 0)),
+                    "precisione": int(move.get("precisione", 100)),
+                    "pp": int(move.get("pp", 10)),
+                }
+                for opt in ("priorita", "effetto", "descrizione", "animazione", "emerald"):
+                    if move.get(opt) not in (None, "", {}):
+                        entry[opt] = move[opt]
+                if entry["categoria"] == "danno" and move.get("classeDanno") in ("fisica", "speciale"):
+                    entry["classeDanno"] = move["classeDanno"]
+                if entry["tipo"] not in known_types:
+                    self.report.warn("mosse.json", f"«{mid}»: tipo sconosciuto «{entry['tipo']}»")
+                self.new["mosse"][mid] = entry
+            self.report.count("mosse", len(self.new["mosse"]))
+
+        # learnset.json: moveset per livello di ogni creatura, cid → [[livello, id mossa], ...].
+        # Sostituisce la lista mosse della scheda (ha la precedenza in creatures()).
+        learn_file = self.pack / "learnset.json"
+        if learn_file.exists():
+            block = load_json(learn_file, self.report, "learnset.json") or {}
+            for cid, rows in block.items():
+                if isinstance(rows, list):
+                    self.learnsets[cid] = [[int(lvl), mv] for lvl, mv in rows]
+
+        regole_file = self.pack / "regole.json"
+        if regole_file.exists():
+            block = load_json(regole_file, self.report, "regole.json") or {}
+            self.regole_add = {k: v for k, v in block.items() if isinstance(v, (int, float))}
+            if self.regole_add:
+                self.report.count("regole", len(self.regole_add))
 
     def run(self):
         unknown = [p.name for p in self.pack.iterdir() if p.is_dir() and p.name not in KINDS and not p.name.startswith((".", "_"))]
         for name in unknown:
             self.report.warn(name, f"cartella ignorata (tipi ammessi: {', '.join(KINDS)})")
+        self.definitions()
         self.tilesets()
         self.characters()
         self.creatures()
@@ -556,7 +653,10 @@ def remove_pack(data: dict, pack_id: str):
 
 def install(importer: Importer, data: dict):
     remove_pack(data, importer.id)
+    # Asset di proprietà del pacchetto: li sostituisce (reimport pulito).
     for section, entries in importer.new.items():
+        if section == "mosse":
+            continue
         target = data.setdefault(section, {})
         for key, entry in entries.items():
             if key in target:
@@ -565,11 +665,41 @@ def install(importer: Importer, data: dict):
     data["transizioni"] = data.get("transizioni", []) + importer.transitions
     data["mappe"] = data.get("mappe", []) + importer.maps
 
+    # Vocabolario condiviso (mosse, tipi, efficacia, fisici, regole): fusione NON distruttiva.
+    # Ciò che esiste già nel progetto di destinazione resta com'è; si aggiunge solo il mancante.
+    # Non porta il marcatore di pacchetto, quindi non viene tolto rimuovendo il pacchetto.
+    mosse = data.setdefault("mosse", {})
+    added_moves = 0
+    for mid, entry in importer.new["mosse"].items():
+        if mid not in mosse:
+            mosse[mid] = entry
+            added_moves += 1
+    if added_moves != len(importer.new["mosse"]):
+        importer.report.warn("mosse.json", f"{len(importer.new['mosse']) - added_moves} mosse già presenti: tenute quelle del progetto")
+
+    tipi = data.setdefault("tipi", {})
+    for name, info in importer.types_add.items():
+        tipi.setdefault(name, info)
+    efficacia = data.setdefault("efficacia", {})
+    for att, row in importer.efficacia_add.items():
+        dest = efficacia.setdefault(att, {})
+        for d, mult in row.items():
+            dest.setdefault(d, mult)
+    fisici = data.setdefault("fisici", [])
+    for t in importer.fisici_add:
+        if t not in fisici:
+            fisici.append(t)
+    regole = data.setdefault("regole", {}) if importer.regole_add else data.get("regole")
+    for k, v in importer.regole_add.items():
+        regole.setdefault(k, v)
+    if isinstance(data.get("regole"), dict) and not data["regole"]:
+        del data["regole"]
+
 
 def backup(game: Path, pack_id: str):
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    target = BACKUP / f"pacchetto-{pack_id}-{stamp}"
-    target.mkdir(parents=True, exist_ok=True)
+    BACKUP.mkdir(parents=True, exist_ok=True)
+    target = Path(tempfile.mkdtemp(prefix=f"pacchetto-{pack_id}-{stamp}-", dir=BACKUP))
     shutil.copyfile(game / "gioco.json", target / "gioco.json")
     for folder in (game / "pacchetti" / pack_id, game / "tiled" / pack_id):
         if folder.exists():
@@ -609,6 +739,8 @@ def main():
     data = json.loads(data_path.read_text(encoding="utf-8"))
 
     if args.rimuovi:
+        if not ID.fullmatch(args.rimuovi):
+            parser.error("l'id del pacchetto può contenere solo minuscole, cifre e trattini")
         if args.rimuovi == "progetto":
             sys.exit("Il pacchetto «progetto» contiene quello che crei in PoketRole: non si rimuove da qui.")
         owned = any(isinstance(v, dict) and v.get("pacchetto") == args.rimuovi
@@ -635,7 +767,10 @@ def main():
     manifest = read_manifest(pack, report)
     if manifest and not report.errors:
         importer = Importer(pack, game, manifest, data, report, dry=True)
-        importer.run()  # primo giro: solo controlli
+        if any(pack.is_relative_to(folder.resolve()) for folder in (importer.out, importer.maps_out)):
+            report.error("pacchetto", "usa una cartella sorgente esterna alla versione installata")
+        else:
+            importer.run()  # primo giro: solo controlli
         if not report.errors and not args.prova:
             saved = backup(game, manifest["id"])
             for folder in (game / "pacchetti" / manifest["id"], game / "tiled" / manifest["id"]):

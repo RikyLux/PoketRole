@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AiButton, AiStudio, type AiBackground, type AiKind, type MapGenerationRequest } from "../shared/ai-studio.tsx";
 import { loadChiediAI } from "../shared/chiedi-ai.ts";
+import { withWorld } from "../shared/mondo.ts";
 import { StudioNav } from "../shared/studio.tsx";
 import { TILE, getString, objectCell } from "../shared/tiled.ts";
 import { MARGIN_X, MARGIN_Y, MapCanvas, eventStyle, hoverListeners, renderMap } from "./MapCanvas.tsx";
@@ -42,7 +43,7 @@ async function playHere() {
   }
   const selected = store.selected();
   const cell = selected ? objectCell(selected) : store.cursorCell;
-  const url = new URL("index.html", document.baseURI);
+  const url = withWorld(new URL("index.html", document.baseURI));
   url.searchParams.set("prova", "1");
   url.searchParams.set("mappa", doc.id);
   if (cell && cell.x >= 0 && cell.y >= 0 && cell.x < doc.map.width && cell.y < doc.map.height) {

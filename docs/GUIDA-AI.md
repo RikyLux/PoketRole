@@ -33,6 +33,7 @@ La grafica è divisa in pacchetti (`docs/PACCHETTI-ASSET.md`). `pacchetti/limelu
 - **Nuova mappa.** Crea `tiled/<id>.tmj`, con l'id in minuscolo e trattini, e aggiungi il percorso in `gioco.json` → `mappe`. Aggiorna `nextlayerid` e `nextobjectid`. Collegala con warp o connessioni.
 - **Generatore dello studio.** Lo studio ha anche **Genera mappa**, che trasforma il disegno in tile senza chat (`apps/web/src/editor/genera-mappa.ts`). Riconosce i tile dall'`Elemento`: `prato-N`, `erba-alta-N`, `fiume-<direzioni>` e `sentiero-<direzioni>` per i raccordi (le direzioni sono i lati in cui il terreno continua), `albero-<tipo>-<colonna>-<riga>`, `casa-<nome>-<colonna>-<riga>`, `ponte-<colonna>-<riga>` e `staccionata-start|middle|end`. Se l'utente ti chiede di rifinire una mappa generata, non ripartire da zero: aggiungi warp alle porte delle case, cartelli, incontri, connessioni e i dettagli che il generatore non fa (fiori, rialzi, bordo).
 - **Ponti.** Un tile con `Elemento` `ponte-…` sopra l'acqua ha il comportamento `ponte` e rende la cella calpestabile.
+- **Richieste di mappa allo studio AI.** Il [prompt con esempi di progettazione](PROMPT-MAPPE.md) accompagna il testo e lo schizzo quando apri la chat o copi una richiesta dalla scheda Mappa.
 
 ## Eventi (oggetti del livello eventi)
 

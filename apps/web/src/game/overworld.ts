@@ -1,5 +1,5 @@
 import { FACING_ROW, WALK_CYCLE, spriteFrame } from "../shared/animation.ts";
-import { DELTA, OPPOSITE, TILE, type Direction } from "../shared/tiled.ts";
+import { currentDirection, DELTA, isWater, OPPOSITE, TILE, type Direction, type EncounterTerrain } from "../shared/tiled.ts";
 import { art, pixelEllipse } from "./art.ts";
 import { play } from "./audio.ts";
 import { drawText, textWidth } from "./font.ts";
@@ -99,7 +99,7 @@ export class Overworld implements Scene {
   /** Callback esterni (script, lotte, menu) collegati da main.ts. */
   hooks!: {
     runEvent: (event: MapEvent, actor?: Actor, trigger?: "interact" | "enter" | "vista") => Promise<void>;
-    wildEncounter: (specie: string, level: number) => Promise<void>;
+    wildEncounter: (specie: string, level: number, terrain: EncounterTerrain) => Promise<void>;
     startMenu: () => Promise<void>;
   };
 
@@ -211,13 +211,14 @@ export class Overworld implements Scene {
     if (!cell || cell.border) return "no";
     const index = cell.y * cell.map.width + cell.x;
     const behavior = cell.map.behaviors[index];
-    if (actor === this.player && cell.map === this.map && this.eventsAt(x, y).some((event) => event.type === "warp")) return "si";
+    if (actor === this.player && cell.map === this.map
+        && this.eventsAt(x, y).some((event) => event.type === "warp" && event.props.attivazione !== "interagisci")) return "si";
     if (behavior?.startsWith("sporgenza-")) {
       const ledge = behavior.slice("sporgenza-".length);
       return ledge === direction ? "salto" : "no";
     }
     if (cell.map.collision[index]) return "no";
-    if (behavior === "acqua") return "no";
+    if (isWater(behavior) && (actor !== this.player || !cell.map.navigable || !this.game.hasFieldItem("navigazione"))) return "no";
     if (cell.map === this.map) {
       if (this.actorAt(x, y, actor)) return "no";
       if (actor !== this.player && this.player.x === x && this.player.y === y) return "no";
@@ -301,8 +302,8 @@ export class Overworld implements Scene {
       player.jumpLength = 2;
       player.begin(direction, 1, 2);
     } else {
-      player.running = running;
-      player.begin(direction, running ? 2 : 1);
+      player.running = running && !isWater(this.behaviorAt(nx, ny)) && !isWater(this.behaviorAt(player.x, player.y));
+      player.begin(direction, player.running ? 2 : 1);
     }
     this.crossConnection();
     if (this.behaviorAt(player.x, player.y) === "erba-alta") play("grass");
@@ -328,7 +329,7 @@ export class Overworld implements Scene {
     const player = this.player;
     if (jumped) play("bump");
     const events = this.eventsAt(player.x, player.y);
-    const warp = events.find((event) => event.type === "warp");
+    const warp = events.find((event) => event.type === "warp" && event.props.attivazione !== "interagisci");
     if (warp) {
       void this.runBusy(() => this.warp(warp));
       return true;
@@ -338,9 +339,16 @@ export class Overworld implements Scene {
       void this.runBusy(() => this.hooks.runEvent(trigger, undefined, "enter"));
       return true;
     }
+    const behavior = this.behaviorAt(player.x, player.y);
+    const current = currentDirection(behavior);
+    if (current) {
+      this.tryMove(current, false);
+      if (player.moving) return true;
+    }
     if (this.checkTrainers()) return true;
-    if (this.behaviorAt(player.x, player.y) === "erba-alta" && this.checkWildEncounter()) return true;
-    return false;
+    if (behavior === "erba-alta") return this.checkWildEncounter("erba");
+    if (behavior === "grotta") return this.checkWildEncounter("grotta");
+    return isWater(behavior) && this.checkWildEncounter("acqua");
   }
 
   async runBusy(task: () => Promise<void>) {
@@ -357,23 +365,27 @@ export class Overworld implements Scene {
     }
   }
 
-  private checkWildEncounter(): boolean {
-    const table = this.map.encounters;
-    if (!table.erba.length) return false;
+  private checkWildEncounter(terrain: Exclude<EncounterTerrain, "pesca">): boolean {
+    if (!this.map.encounters[terrain].length) return false;
     if (!this.game.state.squadra.some((creature) => creature.ps > 0)) return false;
     this.stepsSinceEncounter++;
     // Come su GBA: nessun incontro nei primissimi passi dopo una lotta.
     if (this.stepsSinceEncounter < 3) return false;
     const chance = Math.min(1, this.encounterRate() / 180);
     if (Math.random() >= chance) return false;
-    const total = table.erba.reduce((sum, slot) => sum + slot.peso, 0);
-    let pick = Math.random() * total;
-    const slot = table.erba.find((candidate) => (pick -= candidate.peso) < 0) ?? table.erba[0]!;
-    if (!this.world.data.specie[slot.specie]) return false;
-    const level = slot.min + Math.floor(Math.random() * (slot.max - slot.min + 1));
+    const encounter = this.selectEncounter(terrain);
+    if (!encounter) return false;
     this.stepsSinceEncounter = 0;
-    void this.runBusy(() => this.hooks.wildEncounter(slot.specie, level));
+    void this.runBusy(() => this.hooks.wildEncounter(encounter.specie, encounter.level, terrain));
     return true;
+  }
+
+  private selectEncounter(terrain: EncounterTerrain) {
+    const slots = this.map.encounters[terrain].filter(({ specie }) => Object.hasOwn(this.world.data.specie, specie));
+    const total = slots.reduce((sum, slot) => sum + slot.peso, 0);
+    let pick = Math.random() * total;
+    const slot = slots.find((candidate) => (pick -= candidate.peso) < 0);
+    if (slot) return { specie: slot.specie, level: slot.min + Math.floor(Math.random() * (slot.max - slot.min + 1)) };
   }
 
   /** Controlla se un allenatore vede il giocatore; in tal caso avvia la sfida. */
@@ -388,6 +400,7 @@ export class Overworld implements Scene {
       for (let distance = 1; distance <= range; distance++) {
         const x = actor.x + delta.x * distance;
         const y = actor.y + delta.y * distance;
+        if (isWater(this.behaviorAt(x, y))) break;
         if (x === this.player.x && y === this.player.y) {
           seen = true;
           break;
@@ -427,9 +440,30 @@ export class Overworld implements Scene {
       });
       return;
     }
-    const events = this.eventsAt(x, y).filter((event) => event.type === "cartello" || event.type === "nascosto");
-    // Anche il cartello sotto ai piedi (ad es. sui banconi) si può leggere.
-    if (events[0]) await this.runBusy(() => this.hooks.runEvent(events[0]!, undefined, "interact"));
+    const ahead = this.eventsAt(x, y);
+    const passages = [...ahead, ...this.eventsAt(this.player.x, this.player.y)];
+    const warp = passages.find((event) => event.type === "warp" && event.props.attivazione === "interagisci");
+    if (warp) return this.runBusy(() => this.warp(warp));
+    const event = ahead.find((candidate) => candidate.type === "cartello" || candidate.type === "nascosto");
+    if (event) return this.runBusy(() => this.hooks.runEvent(event, undefined, "interact"));
+    if (this.map.encounters.pesca.length && isWater(this.behaviorAt(x, y))) await this.runBusy(() => this.fish());
+  }
+
+  private async fish() {
+    if (!this.game.hasFieldItem("pesca")) {
+      await this.game.say("Qui puoi pescare con una canna.");
+      return;
+    }
+    if (!this.game.state.squadra.some((creature) => creature.ps > 0)) {
+      await this.game.say("Ti serve una creatura in grado di lottare.");
+      return;
+    }
+    await this.game.say("Lanci la lenza e aspetti…");
+    const encounter = Math.random() < 0.8 ? this.selectEncounter("pesca") : undefined;
+    if (encounter) {
+      await this.game.say("Ha abboccato!");
+      await this.hooks.wildEncounter(encounter.specie, encounter.level, "pesca");
+    } else await this.game.say("Nessuna abboccata.");
   }
 
   async warp(event: MapEvent) {
@@ -578,6 +612,10 @@ export class Overworld implements Scene {
     if (actor === this.player && actor.running && actor.moving && running && this.world.pictures.has(running)) spriteId = running;
     const info = this.spriteFor(spriteId, actor, time);
     const lift = actor.jumpHeight();
+    if (actor === this.player && isWater(this.behaviorAt(actor.x, actor.y))) {
+      pixelEllipse(context, x + 8, y + 13, 9, 4, "#40658d");
+      pixelEllipse(context, x + 8, y + 13, 6, 2, "#c1e9f4");
+    }
     if (actor.jumping) pixelEllipse(context, x + 8, y + 14, 6, 2, "rgba(0,0,0,0.35)");
     if (!info.picture) {
       if (event?.type === "oggetto" || !event || event.type === "npc") context.drawImage(art().itemBall, x + 2, y + 3);

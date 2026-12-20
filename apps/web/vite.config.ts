@@ -11,6 +11,7 @@ export default defineConfig({
       input: {
         gioco: fileURLToPath(new URL("./index.html", import.meta.url)),
         editor: fileURLToPath(new URL("./editor.html", import.meta.url)),
+        dex: fileURLToPath(new URL("./dex.html", import.meta.url)),
         risorse: fileURLToPath(new URL("./risorse.html", import.meta.url)),
       },
     },

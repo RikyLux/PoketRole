@@ -226,20 +226,26 @@ export function readConnections(map: TiledMap): Connection[] {
 }
 
 export type EncounterSlot = { specie: string; min: number; max: number; peso: number };
-export type EncounterTable = { tasso: number; erba: EncounterSlot[] };
+export const ENCOUNTER_TERRAINS = ["erba", "grotta", "acqua", "pesca"] as const;
+export type EncounterTerrain = (typeof ENCOUNTER_TERRAINS)[number];
+export type EncounterTable = { tasso: number } & Record<EncounterTerrain, EncounterSlot[]>;
 
 export function readEncounters(map: TiledMap): EncounterTable {
   const raw = getProp<string>(map, "incontri");
-  const empty = { tasso: 20, erba: [] };
+  const empty: EncounterTable = { tasso: 20, erba: [], grotta: [], acqua: [], pesca: [] };
   if (!raw) return empty;
   try {
     const table = JSON.parse(raw) as Partial<EncounterTable>;
-    return {
-      tasso: Number(table.tasso ?? 20),
-      erba: Array.isArray(table.erba) ? table.erba.map((slot) => ({
-        specie: String(slot.specie), min: Number(slot.min) || 2, max: Number(slot.max) || Number(slot.min) || 2, peso: Number(slot.peso) || 1,
-      })) : [],
-    };
+    const result = { ...empty, tasso: Number(table.tasso ?? 20) };
+    for (const terrain of ENCOUNTER_TERRAINS) {
+      const slots = table[terrain];
+      if (Array.isArray(slots)) result[terrain] = slots.map((slot) => {
+        const min = Math.max(1, Math.min(100, Math.trunc(Number(slot.min) || 2)));
+        const max = Math.min(100, Math.max(min, Math.trunc(Number(slot.max) || min)));
+        return { specie: String(slot.specie), min, max, peso: Math.max(1, Number(slot.peso) || 1) };
+      });
+    }
+    return result;
   } catch {
     return empty;
   }
@@ -269,4 +275,17 @@ export function tileBehavior(tile: TiledTile | undefined): string {
   return "";
 }
 
-export const BEHAVIORS = ["", "erba-alta", "acqua", "ponte", "porta", "sporgenza-giu", "sporgenza-sinistra", "sporgenza-destra", "tappeto-uscita"] as const;
+export const CURRENT_DIRECTIONS = {
+  "corrente-su": "su", "corrente-giu": "giu", "corrente-sinistra": "sinistra", "corrente-destra": "destra",
+} as const satisfies Record<string, Direction>;
+
+export function currentDirection(behavior: string): Direction | undefined {
+  return Object.hasOwn(CURRENT_DIRECTIONS, behavior) ? CURRENT_DIRECTIONS[behavior as keyof typeof CURRENT_DIRECTIONS] : undefined;
+}
+
+export function isWater(behavior: string | undefined) {
+  return behavior === "acqua" || (behavior !== undefined && Object.hasOwn(CURRENT_DIRECTIONS, behavior));
+}
+
+export const BEHAVIORS = ["", "erba-alta", "grotta", "acqua", ...Object.keys(CURRENT_DIRECTIONS), "ponte", "porta",
+  "sporgenza-giu", "sporgenza-sinistra", "sporgenza-destra", "tappeto-uscita"] as const;

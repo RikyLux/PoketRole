@@ -3,10 +3,11 @@ import { createCreature } from "../shared/rules.ts";
 import { parseDirection } from "../shared/tiled.ts";
 import { battle } from "./battle.ts";
 import { drawText, TEXT_WHITE } from "./font.ts";
-import { Game } from "./game.ts";
-import { homeStatus, showHome, startOnMap } from "./home.ts";
+import { Game, readSave } from "./game.ts";
+import { chooseGame, startOnMap, type HomeChoice } from "./home.ts";
 import { startMenu } from "./menus.ts";
 import { Overworld } from "./overworld.ts";
+import { linkCurrentWorld, showPortal } from "./portal.ts";
 import { runEvent, whiteOut } from "./script.ts";
 import { SCREEN_H, SCREEN_W } from "./ui.ts";
 import { loadWorld } from "./world.ts";
@@ -27,51 +28,49 @@ window.addEventListener("resize", resize);
 
 /** Nasconde la home e mostra lo schermo di gioco. */
 function showConsole() {
+  document.getElementById("portale-nav")!.hidden = true;
+  document.getElementById("mondi")!.hidden = true;
   (document.getElementById("home") as HTMLElement).hidden = true;
   (document.getElementById("console") as HTMLElement).hidden = false;
   resize();
 }
 
-async function boot() {
-  const params = new URLSearchParams(location.search);
-  const testRun = Boolean(params.get("prova"));
-  if (!testRun) {
-    const hero = document.querySelector<HTMLImageElement>("#home-illustrazione")!;
-    hero.src = new URL("../../../../assets/borgo-limelume/anteprima-mappa.png", import.meta.url).href;
-    homeStatus("Caricamento del mondo…");
-  }
-  let world;
-  try {
-    world = await loadWorld();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(error);
-    if (!testRun) return homeStatus(`Errore nel caricamento: ${message}`, true);
-    showConsole();
-    const context = canvas.getContext("2d")!;
-    context.fillStyle = "#200";
-    context.fillRect(0, 0, SCREEN_W, SCREEN_H);
-    drawText(context, "Errore nel caricamento:", 6, 6, TEXT_WHITE);
-    message.match(/.{1,36}/g)?.forEach((line, i) => drawText(context, line, 6, 24 + i * 14, TEXT_WHITE));
-    return;
-  }
+const params = new URLSearchParams(location.search);
+const testRun = Boolean(params.get("prova"));
+let loadedWorld: ReturnType<typeof loadWorld> | undefined;
+
+async function play(chooseMap = false) {
+  loadedWorld ??= loadWorld().catch((error) => {
+    loadedWorld = undefined;
+    throw error;
+  });
+  const world = await loadedWorld;
+  if (!world.maps.size) throw new Error("Il mondo non contiene mappe giocabili.");
+
+  const save = readSave(world);
+  const choice: HomeChoice | undefined = chooseMap
+    ? await chooseGame(world, save)
+    : save ? { kind: "continua" } : { kind: "nuova", mappa: world.data.inizio.mappa };
+  if (!choice) return;
+
   const game = new Game(canvas, world);
   (window as unknown as { __poketrole: Game }).__poketrole = game;
   const overworld = new Overworld(game);
   overworld.hooks = {
     runEvent: (event, actor, trigger) => runEvent(game, overworld, event, actor, trigger ?? "interact"),
-    wildEncounter: async (specie, level) => {
-      const outcome = await battle(game, { kind: "selvatico", enemies: [createCreature(world.data, specie, level)], background: overworld.map.battleBackground });
+    wildEncounter: async (specie, level, terrain) => {
+      const aquatic = terrain === "acqua" || terrain === "pesca";
+      const outcome = await battle(game, {
+        kind: "selvatico", enemies: [createCreature(world.data, specie, level)],
+        background: aquatic ? "acqua" : overworld.map.battleBackground, weather: overworld.map.battleWeather,
+      });
       if (outcome === "perso") await whiteOut(game, overworld);
     },
     startMenu: () => startMenu(game),
   };
   if (testRun) {
-    showConsole();
-    game.start();
-    canvas.focus();
     // Avvio rapido dall'editor: posizione scelta, salvataggio di prova separato.
-    game.state = game.loadSave() ?? game.newState();
+    game.state = save ?? game.newState();
     const map = params.get("mappa") ?? game.state.posizione.mappa;
     if (!world.maps.has(map)) throw new Error(`Mappa ${map} non trovata.`);
     if (params.get("squadra") !== "0" && !game.state.squadra.length) {
@@ -82,11 +81,11 @@ async function boot() {
     }
     game.scene = overworld;
     overworld.enter(map, Number(params.get("x") ?? game.state.posizione.x), Number(params.get("y") ?? game.state.posizione.y), parseDirection(params.get("direzione"), "giu"));
+    game.start();
+    canvas.focus();
     return;
   }
 
-  const save = game.loadSave();
-  const choice = await showHome(world, save);
   const continuing = choice.kind === "continua" && Boolean(save);
   game.state = continuing ? save! : startOnMap(game.newState(), world, choice.kind === "nuova" ? choice.mappa : world.data.inizio.mappa);
   game.fadeLevel = 1;
@@ -105,4 +104,17 @@ async function boot() {
   await game.fade(0, 20);
 }
 
-void boot();
+if (testRun) {
+  linkCurrentWorld();
+  showConsole();
+  void play().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#200";
+    context.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    drawText(context, "Errore nel caricamento:", 6, 6, TEXT_WHITE);
+    message.match(/.{1,36}/g)?.forEach((line, i) => drawText(context, line, 6, 24 + i * 14, TEXT_WHITE));
+  });
+} else {
+  void showPortal(params.get("mondo"), play);
+}

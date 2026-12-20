@@ -27,6 +27,9 @@ Il pacchetto può essere una cartella, un file `.zip` o un `.tgz`.
 mio-pacchetto/
   pacchetto.json           obbligatorio
   LEGGIMI.md, anteprima.png facoltativi
+  mosse.json    facoltativo             definizioni complete delle mosse
+  tipi.json     facoltativo             { tipi, efficacia, fisici }
+  regole.json   facoltativo             parametri delle formule (vedi scheda Formule)
   tileset/      <id>.png (+ <id>.json)  oppure  <id>.tsj + png
   personaggi/   <id>.png                fogli di camminata
   personaggi/<cartella>/<id>.png        pose libere (strisce)
@@ -97,6 +100,7 @@ I comportamenti sono `erba-alta`, `acqua`, `ponte` (rende calpestabile l'acqua s
 - **Tipi di evento.** `npc`, `allenatore`, `creatura`, `oggetto`, `nascosto`, `cartello`, `trigger`, `warp` e `spawn`.
 - **Script.** I comandi sono descritti in `apps/web/src/shared/script-syntax.ts`.
 - **Riferimenti.** Le mappe citano i tileset del pacchetto con un percorso relativo, per esempio `../tileset/bosco.tsj`. Gli sprite si citano per id con il prefisso, per esempio `bosco-antico-guardaboschi`.
+- **Sottocartelle.** `mappe/` e `tileset/` possono contenere sottocartelle. Una mappa in `mappe/costa/porto.tmj` può citare `../../tileset/costa/esterni.tsj`. L'importatore mantiene la struttura e riscrive i percorsi dei tileset e delle immagini incorporate. Il nome del file senza estensione, per esempio `porto`, deve essere univoco nel Mondo perché è l'id usato da collegamenti e script.
 
 ### Cosa crea l'importazione in gioco.json
 
@@ -107,16 +111,46 @@ I comportamenti sono `erba-alta`, `acqua`, `ponte` (rende calpestabile l'acqua s
 - Effetti: `animazioni["<prefisso><cartella>-<id>"]`. Quelli in `transizioni/` si aggiungono a `transizioni`.
 - Arene: `sfondi["<prefisso><id>"]`.
 - Mappe: vengono copiate in `tiled/<id>/` e aggiunte a `mappe`.
+- Mosse (`mosse.json`): le definizioni (`nome`, `tipo`, `categoria`, `potenza`, `precisione`, `pp`, `priorita`, `effetto`, `descrizione`, `animazione`) si **aggiungono** a `mosse`. Le mosse con un id già presente nel progetto **non** vengono toccate (vince il progetto): così un pacchetto porta le proprie mosse senza requisire quelle esistenti.
+- Le mosse di danno possono impostare `classeDanno` a `fisica` o `speciale`. Se il campo è assente, la mossa usa la categoria predefinita del tipo effettivo in lotta.
+- Tipi (`tipi.json`): i `tipi` mancanti e le celle di `efficacia` mancanti si aggiungono; `fisici` si unisce. I tipi e le celle già presenti restano come sono.
+- Regole (`regole.json`): i parametri mancanti si aggiungono a `regole`; quelli già impostati nel progetto restano. A differenza degli asset, tipi/mosse/regole sono **vocabolario condiviso**: non portano il marcatore `pacchetto` e **non** vengono tolti rimuovendo il pacchetto.
+
+## Esportare un pacchetto (Dex, mosse, tipi, regole)
+
+Per spostare il Dex di un Mondo in un altro, esportalo come pacchetto reimportabile:
+
+```powershell
+python tools/pacchetti/esporta.py <id> [--progetto <cartella>] [--out <cartella>] [--pacchetto <id-origine>]
+```
+
+- Crea `creature/<id>/` (sprite + `scheda.json` con statistiche e mosse), `mosse.json`, `tipi.json` e, se personalizzate, `regole.json`.
+- Il manifest ha `prefisso` vuoto, così gli id restano identici al reimport.
+- `--pacchetto <id-origine>` esporta solo le creature con quel `pacchetto` in `gioco.json`; mosse, tipi e regole (il vocabolario condiviso) si esportano sempre per intero, così i riferimenti delle schede si risolvono di sicuro.
+- Si reimporta con `python tools/pacchetti/importa.py <cartella-pacchetto>`.
 
 ## Comandi
 
 ```powershell
+python tools/pacchetti/esporta.py <id>                     # esporta il Dex (creature, mosse, tipi, regole) come pacchetto
 python tools/pacchetti/importa.py <cartella|zip> --prova   # controlla il pacchetto senza scrivere
 python tools/pacchetti/importa.py <cartella|zip>           # importa o reimporta (con copia di sicurezza in local-data/backup)
+python tools/pacchetti/importa.py <cartella-pacchetto> --progetto assets/test # installa nel Mondo Test
 python tools/pacchetti/importa.py --rimuovi <id>           # toglie il pacchetto e le sue voci
+python tools/pacchetti/gestisci.py elenco                  # elenca i pacchetti e lo stato
+python tools/pacchetti/gestisci.py disattiva <id>          # spegne un pacchetto tenendo la cartella
+python tools/pacchetti/gestisci.py attiva <id>             # riaccende un pacchetto disattivato
 python tools/pacchetti/verifica.py [progetto]              # controlla tutto il progetto
 python tools/gba-assets/mondo.py                           # rigenera pacchetti/arcipelago e tiled/arcipelago da gba-source
 ```
+
+## Attivare e disattivare un pacchetto
+
+`gestisci.py` accende e spegne un pacchetto senza reimportarlo. **Disattiva** toglie le voci del pacchetto da `gioco.json` ma lascia la cartella `pacchetti/<id>/` al suo posto: le voci rimosse finiscono in `pacchetti/<id>/disattivato.json` e il `pacchetto.json` prende `"attivo": false`. **Attiva** rimette quelle voci in `gioco.json`, cancella `disattivato.json` e rimette `"attivo": true`. Un ciclo disattiva → attiva lascia `gioco.json` identico.
+
+Prima di scrivere viene salvata una copia in `local-data/backup/`. Se disattivare un pacchetto lasciasse riferimenti scoperti — per esempio una mappa di un altro pacchetto che usa i suoi sprite, o specie che imparano mosse fornite da lui — lo strumento elenca i problemi e **non modifica niente**; aggiungi `--forza` per spegnerlo lo stesso, oppure disattiva prima i pacchetti che dipendono da lui.
+
+`gestisci.py` vede solo le voci marcate con `"pacchetto": "<id>"` da un import. Le voci di un progetto migrato a mano che non portano il tag risultano «0 voci» e non si disattivano finché non vengono marcate.
 
 Se un pacchetto non segue questa struttura, come gba-source, mandalo così com'è con un `LEGGIMI.md` che spiega i fogli. In quel caso si scrive un convertitore apposito, come `tools/gba-assets/mondo.py`.
 

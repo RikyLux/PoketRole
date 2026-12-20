@@ -51,7 +51,12 @@ La grafica di un progetto è divisa in pacchetti dentro `pacchetti/<nome>/`, con
 python tools/pacchetti/importa.py <cartella|zip> --prova   # controlla un pacchetto senza scrivere
 python tools/pacchetti/importa.py <cartella|zip>           # lo importa in assets/borgo-limelume
 python tools/pacchetti/verifica.py                         # cerca immagini, tileset e collegamenti mancanti
+python tools/pacchetti/gestisci.py elenco                  # elenca i pacchetti e lo stato (attivo/disattivato)
+python tools/pacchetti/gestisci.py disattiva <id>          # spegne un pacchetto tenendo la cartella
+python tools/pacchetti/gestisci.py attiva <id>             # lo riaccende
 ```
+
+Disattivare un pacchetto toglie le sue voci da `gioco.json` senza cancellare nulla: le mette da parte in `pacchetti/<id>/disattivato.json`, così riattivarlo è immediato. Se spegnere un pacchetto lasciasse riferimenti scoperti (per esempio una mappa che usa i suoi sprite), lo strumento si ferma; aggiungi `--forza` per procedere lo stesso. Per togliere del tutto un pacchetto usa invece `importa.py --rimuovi <id>`.
 
 ## Verifiche
 

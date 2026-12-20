@@ -1,0 +1,1418 @@
+{
+ "POUND": {
+  "nome": "Botta",
+  "descrizione": "Colpisce il nemico con arti o coda."
+ },
+ "KARATE_CHOP": {
+  "nome": "Colpokarate",
+  "descrizione": "Un colpo netto con alta probabilità di brutto colpo."
+ },
+ "DOUBLE_SLAP": {
+  "nome": "Doppiasberla",
+  "descrizione": "Schiaffeggia il nemico da 2 a 5 volte."
+ },
+ "COMET_PUNCH": {
+  "nome": "Cometapugno",
+  "descrizione": "Colpisce il nemico con pugni da 2 a 5 volte."
+ },
+ "MEGA_PUNCH": {
+  "nome": "Megapugno",
+  "descrizione": "Un pugno potente sferrato con forza incredibile."
+ },
+ "PAY_DAY": {
+  "nome": "Giornopaga",
+  "descrizione": "Lancia monete sul nemico. Si recuperano dopo."
+ },
+ "FIRE_PUNCH": {
+  "nome": "Fuocopugno",
+  "descrizione": "Un pugno infuocato che può scottare il nemico."
+ },
+ "ICE_PUNCH": {
+  "nome": "Gelopugno",
+  "descrizione": "Un pugno gelido che può congelare il nemico."
+ },
+ "THUNDER_PUNCH": {
+  "nome": "Tuonopugno",
+  "descrizione": "Un pugno elettrico che può paralizzare il nemico."
+ },
+ "SCRATCH": {
+  "nome": "Graffio",
+  "descrizione": "Graffia il nemico con artigli affilati."
+ },
+ "VICE_GRIP": {
+  "nome": "Presa",
+  "descrizione": "Stringe il nemico con grosse e potenti chele."
+ },
+ "GUILLOTINE": {
+  "nome": "Ghigliottina",
+  "descrizione": "Una morsa potente che può mettere KO."
+ },
+ "RAZOR_WIND": {
+  "nome": "Ventagliente",
+  "descrizione": "Mossa in 2 turni: colpisce al secondo turno."
+ },
+ "SWORDS_DANCE": {
+  "nome": "Danzaspada",
+  "descrizione": "Una danza di guerra che aumenta di molto l'Attacco."
+ },
+ "CUT": {
+  "nome": "Taglio",
+  "descrizione": "Taglia il nemico con lame, artigli e simili."
+ },
+ "GUST": {
+  "nome": "Raffica",
+  "descrizione": "Colpisce il nemico con una raffica di vento."
+ },
+ "WING_ATTACK": {
+  "nome": "Attacco d'Ala",
+  "descrizione": "Colpisce il nemico con le ali spiegate."
+ },
+ "WHIRLWIND": {
+  "nome": "Turbine",
+  "descrizione": "Spazza via il nemico e termina la lotta."
+ },
+ "FLY": {
+  "nome": "Volo",
+  "descrizione": "Si alza in volo al primo turno e colpisce al secondo."
+ },
+ "BIND": {
+  "nome": "Legatutto",
+  "descrizione": "Stringe e schiaccia il nemico per 2-5 turni."
+ },
+ "SLAM": {
+  "nome": "Schianto",
+  "descrizione": "Schianta il nemico con coda, liane e simili."
+ },
+ "VINE_WHIP": {
+  "nome": "Frustata",
+  "descrizione": "Colpisce il nemico con liane sottili e flessibili."
+ },
+ "STOMP": {
+  "nome": "Pestone",
+  "descrizione": "Pesta il nemico con un piede enorme. Può farlo tentennare."
+ },
+ "DOUBLE_KICK": {
+  "nome": "Doppiocalcio",
+  "descrizione": "Un doppio calcio che colpisce il nemico due volte."
+ },
+ "MEGA_KICK": {
+  "nome": "Megacalcio",
+  "descrizione": "Un calcio estremamente potente e violento."
+ },
+ "JUMP_KICK": {
+  "nome": "Calciosalto",
+  "descrizione": "Un forte calcio in salto. Se manca, l'utente si ferisce."
+ },
+ "ROLLING_KICK": {
+  "nome": "Calciorullo",
+  "descrizione": "Un calcio rapido sferrato con una veloce rotazione."
+ },
+ "SAND_ATTACK": {
+  "nome": "Turbosabbia",
+  "descrizione": "Getta sabbia in faccia al nemico abbassandone la precisione."
+ },
+ "HEADBUTT": {
+  "nome": "Bottintesta",
+  "descrizione": "Una testata che può far tentennare il nemico."
+ },
+ "HORN_ATTACK": {
+  "nome": "Incornata",
+  "descrizione": "Infilza il nemico con corna affilate."
+ },
+ "FURY_ATTACK": {
+  "nome": "Furia",
+  "descrizione": "Infilza il nemico con corna affilate da 2 a 5 volte."
+ },
+ "HORN_DRILL": {
+  "nome": "Perforcorno",
+  "descrizione": "Un KO immediato che usa il corno come un trapano."
+ },
+ "TACKLE": {
+  "nome": "Azione",
+  "descrizione": "Carica il nemico con tutto il corpo."
+ },
+ "BODY_SLAM": {
+  "nome": "Corposcontro",
+  "descrizione": "Si getta con tutto il corpo. Può paralizzare."
+ },
+ "WRAP": {
+  "nome": "Avvolgibotta",
+  "descrizione": "Avvolge e stringe il nemico per 2-5 turni."
+ },
+ "TAKE_DOWN": {
+  "nome": "Riduttore",
+  "descrizione": "Una carica spericolata che danneggia anche l'utente."
+ },
+ "THRASH": {
+  "nome": "Colpo",
+  "descrizione": "Si scatena per 2-3 turni e poi va in confusione."
+ },
+ "DOUBLE_EDGE": {
+  "nome": "Sdoppiatore",
+  "descrizione": "Una carica rischiosa che ferisce anche l'utente."
+ },
+ "TAIL_WHIP": {
+  "nome": "Colpocoda",
+  "descrizione": "Agita la coda per abbassare la Difesa del nemico."
+ },
+ "POISON_STING": {
+  "nome": "Velenospina",
+  "descrizione": "Un attacco con aculei tossici che può avvelenare."
+ },
+ "TWINEEDLE": {
+  "nome": "Doppio Ago",
+  "descrizione": "Due pungiglioni colpiscono il nemico due volte."
+ },
+ "PIN_MISSILE": {
+  "nome": "Missilspino",
+  "descrizione": "Lancia aculei affilati che colpiscono da 2 a 5 volte."
+ },
+ "LEER": {
+  "nome": "Fulmisguardo",
+  "descrizione": "Spaventa il nemico con lo sguardo e ne abbassa la Difesa."
+ },
+ "BITE": {
+  "nome": "Morso",
+  "descrizione": "Morde con zanne feroci. Può far tentennare."
+ },
+ "GROWL": {
+  "nome": "Ringhio",
+  "descrizione": "Ringhia in modo grazioso per abbassare l'Attacco del nemico."
+ },
+ "ROAR": {
+  "nome": "Boato",
+  "descrizione": "Mette in fuga il nemico e termina la lotta."
+ },
+ "SING": {
+  "nome": "Canto",
+  "descrizione": "Una ninna nanna fa cadere il nemico in un sonno profondo."
+ },
+ "SUPERSONIC": {
+  "nome": "Supersuono",
+  "descrizione": "Emette onde sonore bizzarre che possono confondere."
+ },
+ "SONIC_BOOM": {
+  "nome": "Sonicboom",
+  "descrizione": "Onde d'urto che infliggono sempre 20 PS di danno."
+ },
+ "DISABLE": {
+  "nome": "Inganno",
+  "descrizione": "Blocca psichicamente una delle mosse del nemico."
+ },
+ "ACID": {
+  "nome": "Acido",
+  "descrizione": "Spruzza un acido corrosivo. Può abbassare la Difesa."
+ },
+ "EMBER": {
+  "nome": "Braciere",
+  "descrizione": "Un debole attacco di fuoco che può scottare."
+ },
+ "FLAMETHROWER": {
+  "nome": "Lanciafiamme",
+  "descrizione": "Un potente attacco di fuoco che può scottare."
+ },
+ "MIST": {
+  "nome": "Nebbia",
+  "descrizione": "Crea una nebbia che blocca il calo delle statistiche."
+ },
+ "WATER_GUN": {
+  "nome": "Pistolacqua",
+  "descrizione": "Spruzza acqua per attaccare il nemico."
+ },
+ "HYDRO_PUMP": {
+  "nome": "Idropompa",
+  "descrizione": "Investe il nemico con un potente getto d'acqua."
+ },
+ "SURF": {
+  "nome": "Surf",
+  "descrizione": "Crea un'onda enorme che si abbatte sul nemico."
+ },
+ "ICE_BEAM": {
+  "nome": "Geloraggio",
+  "descrizione": "Colpisce il nemico con un raggio gelido che può congelare."
+ },
+ "BLIZZARD": {
+  "nome": "Bora",
+  "descrizione": "Colpisce il nemico con una tempesta di ghiaccio."
+ },
+ "PSYBEAM": {
+  "nome": "Psicoraggio",
+  "descrizione": "Spara uno strano raggio che può confondere."
+ },
+ "BUBBLE_BEAM": {
+  "nome": "Bollaraggio",
+  "descrizione": "Spruzza bolle con forza. Può abbassare la Velocità."
+ },
+ "AURORA_BEAM": {
+  "nome": "Raggiaurora",
+  "descrizione": "Spara un raggio arcobaleno che può abbassare l'Attacco."
+ },
+ "HYPER_BEAM": {
+  "nome": "Iper Raggio",
+  "descrizione": "Potente, ma lascia l'utente immobile il turno dopo."
+ },
+ "PECK": {
+  "nome": "Beccata",
+  "descrizione": "Attacca il nemico con un becco appuntito."
+ },
+ "DRILL_PECK": {
+  "nome": "Perforbecco",
+  "descrizione": "Attacca a spirale usando il becco come un trapano."
+ },
+ "SUBMISSION": {
+  "nome": "Sottomissione",
+  "descrizione": "Una presa spericolata che ferisce anche l'utente."
+ },
+ "LOW_KICK": {
+  "nome": "Colpo Basso",
+  "descrizione": "Un calcio che fa più danni ai nemici più pesanti."
+ },
+ "COUNTER": {
+  "nome": "Contrattacco",
+  "descrizione": "Risponde a un colpo fisico con il doppio della potenza."
+ },
+ "SEISMIC_TOSS": {
+  "nome": "Movimento Sismico",
+  "descrizione": "Infligge danni pari al livello dell'utente."
+ },
+ "STRENGTH": {
+  "nome": "Forza",
+  "descrizione": "Accumula enorme potenza e colpisce il nemico."
+ },
+ "ABSORB": {
+  "nome": "Assorbimento",
+  "descrizione": "Un attacco che assorbe metà del danno inflitto."
+ },
+ "MEGA_DRAIN": {
+  "nome": "Megassorbimento",
+  "descrizione": "Un attacco che assorbe metà del danno inflitto."
+ },
+ "LEECH_SEED": {
+  "nome": "Parassiseme",
+  "descrizione": "Pianta un seme che ruba PS al nemico ogni turno."
+ },
+ "GROWTH": {
+  "nome": "Crescita",
+  "descrizione": "Sviluppa il corpo e aumenta l'Attacco Speciale."
+ },
+ "RAZOR_LEAF": {
+  "nome": "Foglielama",
+  "descrizione": "Taglia il nemico con foglie. Alta probabilità di brutto colpo."
+ },
+ "SOLAR_BEAM": {
+  "nome": "Solarraggio",
+  "descrizione": "Assorbe luce al primo turno e attacca al secondo."
+ },
+ "POISON_POWDER": {
+  "nome": "Velenpolvere",
+  "descrizione": "Sparge una polvere tossica che può avvelenare."
+ },
+ "STUN_SPORE": {
+  "nome": "Paralizzante",
+  "descrizione": "Sparge una polvere che può paralizzare il nemico."
+ },
+ "SLEEP_POWDER": {
+  "nome": "Sonnifero",
+  "descrizione": "Sparge una polvere che può far addormentare il nemico."
+ },
+ "PETAL_DANCE": {
+  "nome": "Petalodanza",
+  "descrizione": "Si scatena per 2-3 turni e poi va in confusione."
+ },
+ "STRING_SHOT": {
+  "nome": "Millebave",
+  "descrizione": "Lega il nemico con fili per abbassarne la Velocità."
+ },
+ "DRAGON_RAGE": {
+  "nome": "Ira di Drago",
+  "descrizione": "Onde d'urto che infliggono sempre 40 PS di danno."
+ },
+ "FIRE_SPIN": {
+  "nome": "Turbofuoco",
+  "descrizione": "Intrappola il nemico in un vortice di fuoco per 2-5 turni."
+ },
+ "THUNDER_SHOCK": {
+  "nome": "Tuonoshock",
+  "descrizione": "Un attacco elettrico che può paralizzare il nemico."
+ },
+ "THUNDERBOLT": {
+  "nome": "Fulmine",
+  "descrizione": "Un forte attacco elettrico che può paralizzare."
+ },
+ "THUNDER_WAVE": {
+  "nome": "Onda Fulmine",
+  "descrizione": "Una debole scossa elettrica che paralizza il nemico."
+ },
+ "THUNDER": {
+  "nome": "Tuono",
+  "descrizione": "Un fulmine che può causare paralisi."
+ },
+ "ROCK_THROW": {
+  "nome": "Lanciarocce",
+  "descrizione": "Lancia piccole rocce per colpire il nemico."
+ },
+ "EARTHQUAKE": {
+  "nome": "Terremoto",
+  "descrizione": "Un potente sisma, ma non colpisce i nemici in volo."
+ },
+ "FISSURE": {
+  "nome": "Abisso",
+  "descrizione": "Un KO immediato che fa precipitare il nemico in una voragine."
+ },
+ "DIG": {
+  "nome": "Fossa",
+  "descrizione": "Scava al primo turno e colpisce al secondo."
+ },
+ "TOXIC": {
+  "nome": "Tossina",
+  "descrizione": "Avvelena gravemente il nemico con una tossina crescente."
+ },
+ "CONFUSION": {
+  "nome": "Confusione",
+  "descrizione": "Un attacco psichico che può confondere."
+ },
+ "PSYCHIC": {
+  "nome": "Psichico",
+  "descrizione": "Un potente attacco psichico che può abbassare la Dif. Speciale."
+ },
+ "HYPNOSIS": {
+  "nome": "Ipnosi",
+  "descrizione": "Una mossa ipnotica che può indurre il sonno."
+ },
+ "MEDITATE": {
+  "nome": "Meditazione",
+  "descrizione": "Medita con calma per aumentare l'Attacco."
+ },
+ "AGILITY": {
+  "nome": "Agilità",
+  "descrizione": "Rilassa il corpo per aumentare di molto la Velocità."
+ },
+ "QUICK_ATTACK": {
+  "nome": "Attacco Rapido",
+  "descrizione": "Un attacco velocissimo che colpisce sempre per primo."
+ },
+ "RAGE": {
+  "nome": "Ira",
+  "descrizione": "Aumenta l'Attacco dell'utente ogni volta che è colpito."
+ },
+ "TELEPORT": {
+  "nome": "Teletrasporto",
+  "descrizione": "Una mossa psichica per fuggire subito dalla lotta."
+ },
+ "NIGHT_SHADE": {
+  "nome": "Ombra Notturna",
+  "descrizione": "Infligge danni pari al livello dell'utente."
+ },
+ "MIMIC": {
+  "nome": "Mimica",
+  "descrizione": "Copia una mossa usata dal nemico per tutta la lotta."
+ },
+ "SCREECH": {
+  "nome": "Stridio",
+  "descrizione": "Uno stridio abbassa di molto la Difesa del nemico."
+ },
+ "DOUBLE_TEAM": {
+  "nome": "Doppioteam",
+  "descrizione": "Crea copie illusorie per aumentare l'elusione."
+ },
+ "RECOVER": {
+  "nome": "Ripresa",
+  "descrizione": "Recupera fino a metà dei PS massimi dell'utente."
+ },
+ "HARDEN": {
+  "nome": "Rafforzatore",
+  "descrizione": "Irrigidisce i muscoli per aumentare la Difesa."
+ },
+ "MINIMIZE": {
+  "nome": "Minimizzato",
+  "descrizione": "Riduce la propria taglia per aumentare l'elusione."
+ },
+ "SMOKESCREEN": {
+  "nome": "Muro di Fumo",
+  "descrizione": "Abbassa la precisione del nemico con fumo o inchiostro."
+ },
+ "CONFUSE_RAY": {
+  "nome": "Confusioraggio",
+  "descrizione": "Un raggio sinistro che confonde il nemico."
+ },
+ "WITHDRAW": {
+  "nome": "Ritirata",
+  "descrizione": "Si ritira nel guscio duro per aumentare la Difesa."
+ },
+ "DEFENSE_CURL": {
+  "nome": "Ricciolscudo",
+  "descrizione": "Si raggomitola per nascondere i punti deboli e alzare la Difesa."
+ },
+ "BARRIER": {
+  "nome": "Barriera",
+  "descrizione": "Crea una barriera che aumenta di molto la Difesa."
+ },
+ "LIGHT_SCREEN": {
+  "nome": "Schermoluce",
+  "descrizione": "Crea un muro di luce che riduce i danni speciali."
+ },
+ "HAZE": {
+  "nome": "Nube",
+  "descrizione": "Crea una nube nera che annulla ogni modifica alle statistiche."
+ },
+ "REFLECT": {
+  "nome": "Riflesso",
+  "descrizione": "Crea un muro di luce che indebolisce gli attacchi fisici."
+ },
+ "FOCUS_ENERGY": {
+  "nome": "Focalenergia",
+  "descrizione": "Concentra la forza per aumentare i brutti colpi."
+ },
+ "BIDE": {
+  "nome": "Pazienza",
+  "descrizione": "Resiste per 2 turni e poi restituisce il doppio del danno."
+ },
+ "METRONOME": {
+  "nome": "Metronomo",
+  "descrizione": "Agita un dito per usare a caso una mossa qualsiasi."
+ },
+ "MIRROR_MOVE": {
+  "nome": "Speculmossa",
+  "descrizione": "Contrattacca il nemico con la sua stessa mossa."
+ },
+ "SELF_DESTRUCT": {
+  "nome": "Autodistruzione",
+  "descrizione": "Infligge gravi danni ma mette KO l'utente."
+ },
+ "EGG_BOMB": {
+  "nome": "Uovobomba",
+  "descrizione": "Un uovo viene scagliato con forza sul nemico."
+ },
+ "LICK": {
+  "nome": "Leccata",
+  "descrizione": "Lecca con una lunga lingua per ferire. Può paralizzare."
+ },
+ "SMOG": {
+  "nome": "Smog",
+  "descrizione": "Un attacco di gas di scarico che può avvelenare."
+ },
+ "SLUDGE": {
+  "nome": "Fango",
+  "descrizione": "Lancia melma per ferire. Può avvelenare."
+ },
+ "BONE_CLUB": {
+  "nome": "Ossoclava",
+  "descrizione": "Colpisce il nemico con un osso. Può farlo tentennare."
+ },
+ "FIRE_BLAST": {
+  "nome": "Fuocobomba",
+  "descrizione": "Incenerisce tutto ciò che colpisce. Può scottare."
+ },
+ "WATERFALL": {
+  "nome": "Cascata",
+  "descrizione": "Carica il nemico con la forza per risalire cascate."
+ },
+ "CLAMP": {
+  "nome": "Tenaglia",
+  "descrizione": "Intrappola e stringe il nemico per 2-5 turni."
+ },
+ "SWIFT": {
+  "nome": "Comete",
+  "descrizione": "Spruzza raggi a forma di stella che non mancano mai."
+ },
+ "SKULL_BASH": {
+  "nome": "Capocciata",
+  "descrizione": "Ritira la testa e attacca al turno successivo."
+ },
+ "SPIKE_CANNON": {
+  "nome": "Sparaghi",
+  "descrizione": "Lancia aculei affilati che colpiscono da 2 a 5 volte."
+ },
+ "CONSTRICT": {
+  "nome": "Avvinghiata",
+  "descrizione": "Avvinghia per ferire. Può abbassare la Velocità."
+ },
+ "AMNESIA": {
+  "nome": "Amnesia",
+  "descrizione": "Dimentica qualcosa e aumenta di molto la Dif. Speciale."
+ },
+ "KINESIS": {
+  "nome": "Cinesi",
+  "descrizione": "Distrae il nemico. Può abbassarne la precisione."
+ },
+ "SOFT_BOILED": {
+  "nome": "Covauovo",
+  "descrizione": "Recupera fino a metà dei PS massimi dell'utente."
+ },
+ "HI_JUMP_KICK": {
+  "nome": "Calciosalto Alto",
+  "descrizione": "Un calcio in salto. Se manca, l'utente si ferisce."
+ },
+ "GLARE": {
+  "nome": "Sguardo Feroce",
+  "descrizione": "Intimorisce il nemico fino a paralizzarlo."
+ },
+ "DREAM_EATER": {
+  "nome": "Mangiasogni",
+  "descrizione": "Ruba metà del danno inflitto a un nemico addormentato."
+ },
+ "POISON_GAS": {
+  "nome": "Velenogas",
+  "descrizione": "Avvolge il nemico in un gas tossico che può avvelenare."
+ },
+ "BARRAGE": {
+  "nome": "Sfere",
+  "descrizione": "Scaglia oggetti rotondi sul nemico da 2 a 5 volte."
+ },
+ "LEECH_LIFE": {
+  "nome": "Sanguisuga",
+  "descrizione": "Un attacco che ruba metà del danno inflitto."
+ },
+ "LOVELY_KISS": {
+  "nome": "Demonbacio",
+  "descrizione": "Chiede un bacio con una faccia spaventosa e induce il sonno."
+ },
+ "SKY_ATTACK": {
+  "nome": "Aeroattacco",
+  "descrizione": "Cerca i punti deboli e colpisce al turno successivo."
+ },
+ "TRANSFORM": {
+  "nome": "Trasformazione",
+  "descrizione": "Altera le cellule per diventare una copia del nemico."
+ },
+ "BUBBLE": {
+  "nome": "Bolla",
+  "descrizione": "Un attacco con bolle. Può abbassare la Velocità del nemico."
+ },
+ "DIZZY_PUNCH": {
+  "nome": "Stordipugno",
+  "descrizione": "Un pugno ritmico che può confondere il nemico."
+ },
+ "SPORE": {
+  "nome": "Spora",
+  "descrizione": "Sparge una nube di spore che inducono sempre il sonno."
+ },
+ "FLASH": {
+  "nome": "Flash",
+  "descrizione": "Emette un potente lampo di luce che abbassa la precisione."
+ },
+ "PSYWAVE": {
+  "nome": "Psiconda",
+  "descrizione": "Attacca con un'onda psichica di intensità variabile."
+ },
+ "SPLASH": {
+  "nome": "Splash",
+  "descrizione": "È solo uno splash... Non ha alcun effetto."
+ },
+ "ACID_ARMOR": {
+  "nome": "Scudacido",
+  "descrizione": "Liquefa il corpo per aumentare di molto la Difesa."
+ },
+ "CRABHAMMER": {
+  "nome": "Martellata",
+  "descrizione": "Martella con una chela. Alta probabilità di brutto colpo."
+ },
+ "EXPLOSION": {
+  "nome": "Esplosione",
+  "descrizione": "Infligge gravissimi danni ma mette KO l'utente."
+ },
+ "FURY_SWIPES": {
+  "nome": "Sfuriate",
+  "descrizione": "Graffia il nemico con artigli affilati da 2 a 5 volte."
+ },
+ "BONEMERANG": {
+  "nome": "Ossomerang",
+  "descrizione": "Lancia un osso come un boomerang che colpisce due volte."
+ },
+ "REST": {
+  "nome": "Riposo",
+  "descrizione": "L'utente dorme per 2 turni recuperando PS e stato."
+ },
+ "ROCK_SLIDE": {
+  "nome": "Frana",
+  "descrizione": "Scaglia grossi massi. Può far tentennare il nemico."
+ },
+ "HYPER_FANG": {
+  "nome": "Iperzanna",
+  "descrizione": "Attacca con zanne affilate. Può far tentennare."
+ },
+ "SHARPEN": {
+  "nome": "Affilatore",
+  "descrizione": "Riduce il numero di spigoli e aumenta l'Attacco."
+ },
+ "CONVERSION": {
+  "nome": "Conversione",
+  "descrizione": "Cambia il tipo dell'utente in quello di una sua mossa."
+ },
+ "TRI_ATTACK": {
+  "nome": "Tripletta",
+  "descrizione": "Spara tre tipi di raggi contemporaneamente."
+ },
+ "SUPER_FANG": {
+  "nome": "Superzanna",
+  "descrizione": "Attacca con zanne affilate e dimezza i PS del nemico."
+ },
+ "SLASH": {
+  "nome": "Lacerazione",
+  "descrizione": "Lacera con gli artigli. Alta probabilità di brutto colpo."
+ },
+ "SUBSTITUTE": {
+  "nome": "Sostituto",
+  "descrizione": "Crea un'esca usando 1/4 dei PS massimi dell'utente."
+ },
+ "STRUGGLE": {
+  "nome": "Scontro",
+  "descrizione": "Usata solo senza PP. Ferisce un po' anche l'utente."
+ },
+ "SKETCH": {
+  "nome": "Schizzo",
+  "descrizione": "Copia in modo permanente l'ultima mossa del nemico."
+ },
+ "TRIPLE_KICK": {
+  "nome": "Triplocalcio",
+  "descrizione": "Calcia il nemico 3 volte di fila con forza crescente."
+ },
+ "THIEF": {
+  "nome": "Furto",
+  "descrizione": "Mentre attacca, può rubare lo strumento del nemico."
+ },
+ "SPIDER_WEB": {
+  "nome": "Ragnatela",
+  "descrizione": "Intrappola il nemico impedendogli la fuga o il cambio."
+ },
+ "MIND_READER": {
+  "nome": "Leggimente",
+  "descrizione": "Percepisce le mosse del nemico per colpirlo di sicuro."
+ },
+ "NIGHTMARE": {
+  "nome": "Incubo",
+  "descrizione": "Infligge 1/4 di danno ogni turno a un nemico addormentato."
+ },
+ "FLAME_WHEEL": {
+  "nome": "Ruotafuoco",
+  "descrizione": "Una carica infuocata che può scottare il nemico."
+ },
+ "SNORE": {
+  "nome": "Russare",
+  "descrizione": "Un forte attacco utilizzabile solo mentre si dorme."
+ },
+ "CURSE": {
+  "nome": "Maledizione",
+  "descrizione": "Una mossa che funziona in modo diverso per gli Spettro."
+ },
+ "FLAIL": {
+  "nome": "Flagello",
+  "descrizione": "Infligge più danni quando i PS dell'utente sono bassi."
+ },
+ "CONVERSION_2": {
+  "nome": "Conversione2",
+  "descrizione": "Rende l'utente resistente al tipo dell'ultimo attacco subito."
+ },
+ "AEROBLAST": {
+  "nome": "Aerocolpo",
+  "descrizione": "Lancia un colpo d'aria. Alta probabilità di brutto colpo."
+ },
+ "COTTON_SPORE": {
+  "nome": "Cotonspora",
+  "descrizione": "Spore si attaccano al nemico e ne abbassano molto la Velocità."
+ },
+ "REVERSAL": {
+  "nome": "Contropiede",
+  "descrizione": "Infligge più danni quando i PS dell'utente sono bassi."
+ },
+ "SPITE": {
+  "nome": "Dispetto",
+  "descrizione": "Riduce con dispetto i PP dell'ultima mossa del nemico."
+ },
+ "POWDER_SNOW": {
+  "nome": "Polneve",
+  "descrizione": "Colpisce il nemico con neve gelida. Può congelarlo."
+ },
+ "PROTECT": {
+  "nome": "Protezione",
+  "descrizione": "Evita l'attacco, ma può fallire se usata di seguito."
+ },
+ "MACH_PUNCH": {
+  "nome": "Pugno Rapido",
+  "descrizione": "Un pugno lanciato a velocità tremenda che colpisce per primo."
+ },
+ "SCARY_FACE": {
+  "nome": "Visotruce",
+  "descrizione": "Spaventa con una faccia truce e abbassa di molto la Velocità."
+ },
+ "FAINT_ATTACK": {
+  "nome": "Finta",
+  "descrizione": "Attira il nemico e lo colpisce senza fallire."
+ },
+ "SWEET_KISS": {
+  "nome": "Dolcebacio",
+  "descrizione": "Chiede un bacio con aria dolce. Può confondere."
+ },
+ "BELLY_DRUM": {
+  "nome": "Panciamburo",
+  "descrizione": "Massimizza l'Attacco sacrificando dei PS."
+ },
+ "SLUDGE_BOMB": {
+  "nome": "Fangobomba",
+  "descrizione": "Lancia melma per ferire. Può avvelenare."
+ },
+ "MUD_SLAP": {
+  "nome": "Fangosberla",
+  "descrizione": "Getta fango in faccia al nemico per abbassarne la precisione."
+ },
+ "OCTAZOOKA": {
+  "nome": "Octazooka",
+  "descrizione": "Spara inchiostro per ferire e abbassare la precisione."
+ },
+ "SPIKES": {
+  "nome": "Punte",
+  "descrizione": "Dispone punte che feriscono i nemici che entrano in campo."
+ },
+ "ZAP_CANNON": {
+  "nome": "Falcecannone",
+  "descrizione": "Potente e paralizza di sicuro, ma poco preciso."
+ },
+ "FORESIGHT": {
+  "nome": "Preveggenza",
+  "descrizione": "Annulla gli sforzi del nemico di aumentare l'elusione."
+ },
+ "DESTINY_BOND": {
+  "nome": "Destinobbligato",
+  "descrizione": "Se l'utente va KO, anche il nemico va KO."
+ },
+ "PERISH_SONG": {
+  "nome": "Ultimocanto",
+  "descrizione": "Chi ode questo canto va KO dopo 3 turni."
+ },
+ "ICY_WIND": {
+  "nome": "Ventogelato",
+  "descrizione": "Un attacco gelido che abbassa la Velocità del nemico."
+ },
+ "DETECT": {
+  "nome": "Individua",
+  "descrizione": "Evita l'attacco, ma può fallire se usata di seguito."
+ },
+ "BONE_RUSH": {
+  "nome": "Ossoraffica",
+  "descrizione": "Colpisce il nemico con un osso da 2 a 5 volte."
+ },
+ "LOCK_ON": {
+  "nome": "Mirino",
+  "descrizione": "Prende la mira per far andare a segno la mossa successiva."
+ },
+ "OUTRAGE": {
+  "nome": "Oltraggio",
+  "descrizione": "Si scatena per 2-3 turni e poi va in confusione."
+ },
+ "SANDSTORM": {
+  "nome": "Terrempesta",
+  "descrizione": "Scatena una tempesta di sabbia che dura diversi turni."
+ },
+ "GIGA_DRAIN": {
+  "nome": "Gigassorbimento",
+  "descrizione": "Un attacco che ruba metà del danno inflitto."
+ },
+ "ENDURE": {
+  "nome": "Resistenza",
+  "descrizione": "Resiste a qualsiasi attacco per un turno con almeno 1 PS."
+ },
+ "CHARM": {
+  "nome": "Fascino",
+  "descrizione": "Ammalia il nemico e ne abbassa di molto l'Attacco."
+ },
+ "ROLLOUT": {
+  "nome": "Rotolamento",
+  "descrizione": "Un attacco che dura 5 turni con forza crescente."
+ },
+ "FALSE_SWIPE": {
+  "nome": "Falsofinale",
+  "descrizione": "Un attacco che lascia il nemico con almeno 1 PS."
+ },
+ "SWAGGER": {
+  "nome": "Bullo",
+  "descrizione": "Confonde il nemico, ma ne aumenta di molto l'Attacco."
+ },
+ "MILK_DRINK": {
+  "nome": "Buonlatte",
+  "descrizione": "Recupera fino a metà dei PS massimi dell'utente."
+ },
+ "SPARK": {
+  "nome": "Scintilla",
+  "descrizione": "Una carica elettrica che può paralizzare il nemico."
+ },
+ "FURY_CUTTER": {
+  "nome": "Tagliofuria",
+  "descrizione": "Un attacco che si intensifica a ogni colpo a segno."
+ },
+ "STEEL_WING": {
+  "nome": "Alacciaio",
+  "descrizione": "Colpisce il nemico con ali dure. Può alzare la Difesa."
+ },
+ "MEAN_LOOK": {
+  "nome": "Malosguardo",
+  "descrizione": "Fissa il nemico con uno sguardo che impedisce la fuga."
+ },
+ "ATTRACT": {
+  "nome": "Attrazione",
+  "descrizione": "Rende il sesso opposto meno propenso ad attaccare."
+ },
+ "SLEEP_TALK": {
+  "nome": "Sonnolalia",
+  "descrizione": "Usa a caso una mossa disponibile mentre dorme."
+ },
+ "HEAL_BELL": {
+  "nome": "Rintocco",
+  "descrizione": "Un dolce scampanio cura tutti i problemi di stato."
+ },
+ "RETURN": {
+  "nome": "Ritorno",
+  "descrizione": "Un attacco più forte quanto maggiore è l'affiatamento."
+ },
+ "PRESENT": {
+  "nome": "Regalo",
+  "descrizione": "Un dono a forma di bomba. Può ripristinare PS."
+ },
+ "FRUSTRATION": {
+  "nome": "Frustrazione",
+  "descrizione": "Un attacco più forte quanto minore è l'affiatamento."
+ },
+ "SAFEGUARD": {
+  "nome": "Salvaguardia",
+  "descrizione": "Una forza mistica previene tutti i problemi di stato."
+ },
+ "PAIN_SPLIT": {
+  "nome": "Malcomune",
+  "descrizione": "Somma i PS di utente e nemico e li divide equamente."
+ },
+ "SACRED_FIRE": {
+  "nome": "Magifuoco",
+  "descrizione": "Un attacco di fuoco mistico che può scottare."
+ },
+ "MAGNITUDE": {
+  "nome": "Magnitudo",
+  "descrizione": "Un attacco sismico di intensità casuale."
+ },
+ "DYNAMIC_PUNCH": {
+  "nome": "Dinamipugno",
+  "descrizione": "Potente e confonde di sicuro, ma poco preciso."
+ },
+ "MEGAHORN": {
+  "nome": "Megacorno",
+  "descrizione": "Un brutale attacco con corna protese in avanti."
+ },
+ "DRAGON_BREATH": {
+  "nome": "Dragospiro",
+  "descrizione": "Colpisce il nemico con un incredibile soffio."
+ },
+ "BATON_PASS": {
+  "nome": "Staffetta",
+  "descrizione": "Sostituisce l'utente mantenendo gli effetti in campo."
+ },
+ "ENCORE": {
+  "nome": "Ripetizione",
+  "descrizione": "Costringe il nemico a ripetere l'ultima mossa per 2-6 turni."
+ },
+ "PURSUIT": {
+  "nome": "Inseguimento",
+  "descrizione": "Infligge più danni se usata su un nemico che si ritira."
+ },
+ "RAPID_SPIN": {
+  "nome": "Rapigiro",
+  "descrizione": "Ruota il corpo ad alta velocità per colpire il nemico."
+ },
+ "SWEET_SCENT": {
+  "nome": "Profumino",
+  "descrizione": "Alletta il nemico per abbassarne l'elusione."
+ },
+ "IRON_TAIL": {
+  "nome": "Codacciaio",
+  "descrizione": "Attacca con una coda dura come roccia. Può abbassare la Difesa."
+ },
+ "METAL_CLAW": {
+  "nome": "Ferartiglio",
+  "descrizione": "Un attacco con artigli che può alzare l'Attacco dell'utente."
+ },
+ "VITAL_THROW": {
+  "nome": "Presa Vitale",
+  "descrizione": "L'utente colpisce per ultimo, ma non manca mai."
+ },
+ "MORNING_SUN": {
+  "nome": "Mattindoro",
+  "descrizione": "Recupera PS. La quantità varia col clima."
+ },
+ "SYNTHESIS": {
+  "nome": "Sintesi",
+  "descrizione": "Recupera PS. La quantità varia col clima."
+ },
+ "MOONLIGHT": {
+  "nome": "Lucelunare",
+  "descrizione": "Recupera PS. La quantità varia col clima."
+ },
+ "HIDDEN_POWER": {
+  "nome": "Introforza",
+  "descrizione": "Tipo ed efficacia variano a seconda dell'utente."
+ },
+ "CROSS_CHOP": {
+  "nome": "Incrocolpo",
+  "descrizione": "Un doppio colpo a croce. Alta probabilità di brutto colpo."
+ },
+ "TWISTER": {
+  "nome": "Tornado",
+  "descrizione": "Solleva un violento tornado per colpire il nemico."
+ },
+ "RAIN_DANCE": {
+  "nome": "Pioggiadanza",
+  "descrizione": "Potenzia le mosse di tipo Acqua per 5 turni."
+ },
+ "SUNNY_DAY": {
+  "nome": "Giornodisole",
+  "descrizione": "Potenzia le mosse di tipo Fuoco per 5 turni."
+ },
+ "CRUNCH": {
+  "nome": "Sgranocchio",
+  "descrizione": "Sgranocchia con zanne affilate. Può abbassare la Dif. Speciale."
+ },
+ "MIRROR_COAT": {
+  "nome": "Specularparete",
+  "descrizione": "Contrattacca una mossa speciale col doppio della potenza."
+ },
+ "PSYCH_UP": {
+  "nome": "Psicamiche",
+  "descrizione": "Copia le modifiche alle statistiche del nemico."
+ },
+ "EXTREME_SPEED": {
+  "nome": "Extrarapido",
+  "descrizione": "Un attacco estremamente veloce e potente."
+ },
+ "ANCIENT_POWER": {
+  "nome": "Forzantica",
+  "descrizione": "Un attacco che può aumentare tutte le statistiche."
+ },
+ "SHADOW_BALL": {
+  "nome": "Palla Ombra",
+  "descrizione": "Lancia un globo nero che può abbassare la Dif. Speciale."
+ },
+ "FUTURE_SIGHT": {
+  "nome": "Divinazione",
+  "descrizione": "Concentra la forza interiore e colpisce dopo 2 turni."
+ },
+ "ROCK_SMASH": {
+  "nome": "Spaccaroccia",
+  "descrizione": "Un attacco che spacca rocce e può abbassare la Difesa."
+ },
+ "WHIRLPOOL": {
+  "nome": "Mulinello",
+  "descrizione": "Intrappola e ferisce il nemico in un vortice per 2-5 turni."
+ },
+ "BEAT_UP": {
+  "nome": "Gruppobotte",
+  "descrizione": "Chiama la squadra a unirsi all'attacco."
+ },
+ "FAKE_OUT": {
+  "nome": "Bruciapelo",
+  "descrizione": "Colpisce per primo al primo turno e fa tentennare."
+ },
+ "UPROAR": {
+  "nome": "Baraonda",
+  "descrizione": "Fa baccano per 2-5 turni e impedisce il sonno."
+ },
+ "STOCKPILE": {
+  "nome": "Accumulo",
+  "descrizione": "Accumula forza per un massimo di 3 turni."
+ },
+ "SPIT_UP": {
+  "nome": "Sfoghenergia",
+  "descrizione": "Libera la forza accumulata (più è, meglio è)."
+ },
+ "SWALLOW": {
+  "nome": "Introenergia",
+  "descrizione": "Assorbe la forza accumulata e recupera PS."
+ },
+ "HEAT_WAVE": {
+  "nome": "Ondacalda",
+  "descrizione": "Soffia un fiato rovente sul nemico. Può scottare."
+ },
+ "HAIL": {
+  "nome": "Grandine",
+  "descrizione": "Evoca una grandinata che colpisce ogni turno."
+ },
+ "TORMENT": {
+  "nome": "Supplizio",
+  "descrizione": "Tormenta il nemico e gli impedisce di ripetere una mossa."
+ },
+ "FLATTER": {
+  "nome": "Adulazione",
+  "descrizione": "Confonde il nemico, ma ne aumenta l'Attacco Speciale."
+ },
+ "WILL_O_WISP": {
+  "nome": "Fuocofatuo",
+  "descrizione": "Infligge una scottatura al nemico con fuoco intenso."
+ },
+ "MEMENTO": {
+  "nome": "Memento",
+  "descrizione": "L'utente va KO e abbassa le statistiche del nemico."
+ },
+ "FACADE": {
+  "nome": "Facciata",
+  "descrizione": "Potenzia l'Attacco se scottato, paralizzato o avvelenato."
+ },
+ "FOCUS_PUNCH": {
+  "nome": "Centripugno",
+  "descrizione": "Un potente attacco. L'utente tentenna se colpito prima."
+ },
+ "SMELLING_SALT": {
+  "nome": "Maniereforti",
+  "descrizione": "Potente sui nemici paralizzati, ma li guarisce."
+ },
+ "FOLLOW_ME": {
+  "nome": "Sonoqui",
+  "descrizione": "Attira l'attenzione per farsi attaccare al posto degli altri."
+ },
+ "NATURE_POWER": {
+  "nome": "Naturforza",
+  "descrizione": "Il tipo di attacco varia a seconda del luogo."
+ },
+ "CHARGE": {
+  "nome": "Carica",
+  "descrizione": "Accumula energia per potenziare la mossa elettrica successiva."
+ },
+ "TAUNT": {
+  "nome": "Provocazione",
+  "descrizione": "Provoca il nemico spingendolo a usare solo mosse d'attacco."
+ },
+ "HELPING_HAND": {
+  "nome": "Altruismo",
+  "descrizione": "Potenzia le mosse dell'alleato."
+ },
+ "TRICK": {
+  "nome": "Raggiro",
+  "descrizione": "Inganna il nemico facendogli scambiare lo strumento."
+ },
+ "ROLE_PLAY": {
+  "nome": "Giococopia",
+  "descrizione": "Imita il bersaglio e ne copia l'abilità."
+ },
+ "WISH": {
+  "nome": "Desiderio",
+  "descrizione": "Un desiderio che recupera PS. Impiega del tempo ad agire."
+ },
+ "ASSIST": {
+  "nome": "Aiuto",
+  "descrizione": "Attacca a caso con una delle mosse degli alleati."
+ },
+ "INGRAIN": {
+  "nome": "Radicamento",
+  "descrizione": "Mette radici che recuperano PS. L'utente non può ritirarsi."
+ },
+ "SUPERPOWER": {
+  "nome": "Troppoforte",
+  "descrizione": "Aumenta di molto la forza, ma abbassa le statistiche."
+ },
+ "MAGIC_COAT": {
+  "nome": "Specchiomagico",
+  "descrizione": "Rimanda all'attaccante gli effetti speciali."
+ },
+ "RECYCLE": {
+  "nome": "Riciclo",
+  "descrizione": "Ricicla uno strumento usato per utilizzarlo ancora."
+ },
+ "REVENGE": {
+  "nome": "Vendetta",
+  "descrizione": "Un attacco che guadagna potenza se l'utente è stato ferito."
+ },
+ "BRICK_BREAK": {
+  "nome": "Rompimuro",
+  "descrizione": "Distrugge barriere come Riflesso e infligge danni."
+ },
+ "YAWN": {
+  "nome": "Sbadiglio",
+  "descrizione": "Fa sbadigliare il nemico che si addormenta al turno dopo."
+ },
+ "KNOCK_OFF": {
+  "nome": "Sgancio",
+  "descrizione": "Fa cadere lo strumento del nemico per impedirne l'uso."
+ },
+ "ENDEAVOR": {
+  "nome": "Rimonta",
+  "descrizione": "Più forte se i PS dell'utente sono inferiori a quelli del nemico."
+ },
+ "ERUPTION": {
+  "nome": "Eruzione",
+  "descrizione": "Più alti sono i PS dell'utente, più danni infligge."
+ },
+ "SKILL_SWAP": {
+  "nome": "Baratto",
+  "descrizione": "L'utente scambia l'abilità col bersaglio."
+ },
+ "IMPRISON": {
+  "nome": "Clausura",
+  "descrizione": "Impedisce ai nemici di usare le mosse note all'utente."
+ },
+ "REFRESH": {
+  "nome": "Rinfresco",
+  "descrizione": "Guarisce avvelenamento, paralisi o scottatura."
+ },
+ "GRUDGE": {
+  "nome": "Rancore",
+  "descrizione": "Se l'utente va KO, azzera i PP dell'ultima mossa del nemico."
+ },
+ "SNATCH": {
+  "nome": "Scippo",
+  "descrizione": "Ruba gli effetti della mossa che il bersaglio userà."
+ },
+ "SECRET_POWER": {
+  "nome": "Forzasegreta",
+  "descrizione": "Un attacco con effetti che variano col luogo."
+ },
+ "DIVE": {
+  "nome": "Sub",
+  "descrizione": "Si immerge al primo turno e colpisce al secondo."
+ },
+ "ARM_THRUST": {
+  "nome": "Spintarmata",
+  "descrizione": "Spinte a braccio teso che colpiscono da 2 a 5 volte."
+ },
+ "CAMOUFLAGE": {
+  "nome": "Camuffamento",
+  "descrizione": "Cambia il tipo del Pokémon a seconda del luogo."
+ },
+ "TAIL_GLOW": {
+  "nome": "Codaluce",
+  "descrizione": "Emana una luce che aumenta di molto l'Attacco Speciale."
+ },
+ "LUSTER_PURGE": {
+  "nome": "Lucepura",
+  "descrizione": "Attacca con un lampo di luce. Può abbassare la Dif. Speciale."
+ },
+ "MIST_BALL": {
+  "nome": "Nebbiosfera",
+  "descrizione": "Attacca con un turbine di piume. Può abbassare l'Att. Speciale."
+ },
+ "FEATHER_DANCE": {
+  "nome": "Danzadipiume",
+  "descrizione": "Avvolge il nemico di piume e ne abbassa di molto l'Attacco."
+ },
+ "TEETER_DANCE": {
+  "nome": "Confusdanza",
+  "descrizione": "Confonde tutti i Pokémon in campo."
+ },
+ "BLAZE_KICK": {
+  "nome": "Calciardente",
+  "descrizione": "Un calcio con alta probabilità di brutto colpo. Può scottare."
+ },
+ "MUD_SPORT": {
+  "nome": "Fangata",
+  "descrizione": "Si copre di fango per aumentare la resistenza all'elettricità."
+ },
+ "ICE_BALL": {
+  "nome": "Palla Gelo",
+  "descrizione": "Un attacco di 5 turni che si rafforza a ogni colpo."
+ },
+ "NEEDLE_ARM": {
+  "nome": "Bracciaghi",
+  "descrizione": "Attacca con braccia spinose. Può far tentennare."
+ },
+ "SLACK_OFF": {
+  "nome": "Pigrizia",
+  "descrizione": "Ozia e recupera metà dei PS massimi."
+ },
+ "HYPER_VOICE": {
+  "nome": "Granvoce",
+  "descrizione": "Un forte attacco che ferisce con onde sonore."
+ },
+ "POISON_FANG": {
+  "nome": "Velenzanna",
+  "descrizione": "Un attacco con zanne affilate. Può avvelenare gravemente."
+ },
+ "CRUSH_CLAW": {
+  "nome": "Tritartiglio",
+  "descrizione": "Lacera con artigli affilati. Può abbassare la Difesa."
+ },
+ "BLAST_BURN": {
+  "nome": "Incendio",
+  "descrizione": "Potente, ma lascia l'utente immobile il turno dopo."
+ },
+ "HYDRO_CANNON": {
+  "nome": "Idrocannone",
+  "descrizione": "Potente, ma lascia l'utente immobile il turno dopo."
+ },
+ "METEOR_MASH": {
+  "nome": "Meteorpugno",
+  "descrizione": "Sferra un pugno come un meteorite. Può alzare l'Attacco."
+ },
+ "ASTONISH": {
+  "nome": "Sgomento",
+  "descrizione": "Un attacco che può far tentennare il nemico sorpreso."
+ },
+ "WEATHER_BALL": {
+  "nome": "Palla Clima",
+  "descrizione": "Il tipo e la potenza cambiano col clima."
+ },
+ "AROMATHERAPY": {
+  "nome": "Aromaterapia",
+  "descrizione": "Cura tutti i problemi di stato con un profumo rilassante."
+ },
+ "FAKE_TEARS": {
+  "nome": "Falselacrime",
+  "descrizione": "Finge di piangere per abbassare di molto la Dif. Speciale."
+ },
+ "AIR_CUTTER": {
+  "nome": "Aerasoio",
+  "descrizione": "Fende con vento tagliente. Alta probabilità di brutto colpo."
+ },
+ "OVERHEAT": {
+  "nome": "Vampata",
+  "descrizione": "Attacca a piena potenza, ma abbassa di molto l'Att. Speciale."
+ },
+ "ODOR_SLEUTH": {
+  "nome": "Segugio",
+  "descrizione": "Annulla gli sforzi del nemico di aumentare l'elusione."
+ },
+ "ROCK_TOMB": {
+  "nome": "Rocciotomba",
+  "descrizione": "Blocca il nemico con rocce e ne abbassa la Velocità."
+ },
+ "SILVER_WIND": {
+  "nome": "Ventargento",
+  "descrizione": "Un attacco di polvere che può aumentare le statistiche."
+ },
+ "METAL_SOUND": {
+  "nome": "Metalsuono",
+  "descrizione": "Emette uno stridio orribile che abbassa molto la Dif. Speciale."
+ },
+ "GRASS_WHISTLE": {
+  "nome": "Meloderba",
+  "descrizione": "Culla il nemico nel sonno con una piacevole melodia."
+ },
+ "TICKLE": {
+  "nome": "Solletico",
+  "descrizione": "Fa ridere il nemico per abbassarne Attacco e Difesa."
+ },
+ "COSMIC_POWER": {
+  "nome": "Cosmoforza",
+  "descrizione": "Aumenta Difesa e Dif. Speciale con un potere mistico."
+ },
+ "WATER_SPOUT": {
+  "nome": "Zampillo",
+  "descrizione": "Infligge più danni se i PS dell'utente sono alti."
+ },
+ "SIGNAL_BEAM": {
+  "nome": "Segnoraggio",
+  "descrizione": "Uno strano raggio che può confondere il nemico."
+ },
+ "SHADOW_PUNCH": {
+  "nome": "Pugnombra",
+  "descrizione": "Un pugno inevitabile sferrato dalle ombre."
+ },
+ "EXTRASENSORY": {
+  "nome": "Extrasenso",
+  "descrizione": "Attacca con un potere particolare. Può far tentennare."
+ },
+ "SKY_UPPERCUT": {
+  "nome": "Aerocolpo Alto",
+  "descrizione": "Un montante sferrato come per spiccare il volo."
+ },
+ "SAND_TOMB": {
+  "nome": "Sabbiotomba",
+  "descrizione": "Intrappola e ferisce il nemico nelle sabbie per 2-5 turni."
+ },
+ "SHEER_COLD": {
+  "nome": "Purogelo",
+  "descrizione": "Un attacco gelido che mette KO se va a segno."
+ },
+ "MUDDY_WATER": {
+  "nome": "Fanghiglia",
+  "descrizione": "Attacca con acqua fangosa. Può abbassare la precisione."
+ },
+ "BULLET_SEED": {
+  "nome": "Semitraglia",
+  "descrizione": "Spara da 2 a 5 semi di fila per colpire il nemico."
+ },
+ "AERIAL_ACE": {
+  "nome": "Aeroassalto",
+  "descrizione": "Un attacco velocissimo e inevitabile."
+ },
+ "ICICLE_SPEAR": {
+  "nome": "Lancia Gelo",
+  "descrizione": "Attacca lanciando da 2 a 5 stalattiti di fila."
+ },
+ "IRON_DEFENSE": {
+  "nome": "Ferrodifesa",
+  "descrizione": "Indurisce la superficie del corpo per alzare molto la Difesa."
+ },
+ "BLOCK": {
+  "nome": "Blocco",
+  "descrizione": "Sbarra la strada al nemico per impedirne la fuga."
+ },
+ "HOWL": {
+  "nome": "Ululato",
+  "descrizione": "Ulula per darsi coraggio e aumentare l'Attacco."
+ },
+ "DRAGON_CLAW": {
+  "nome": "Dragartiglio",
+  "descrizione": "Lacera il nemico con artigli affilati."
+ },
+ "FRENZY_PLANT": {
+  "nome": "Radicalbero",
+  "descrizione": "Potente, ma lascia l'utente immobile il turno dopo."
+ },
+ "BULK_UP": {
+  "nome": "Granfisico",
+  "descrizione": "Sviluppa il corpo per aumentare Attacco e Difesa."
+ },
+ "BOUNCE": {
+  "nome": "Rimbalzo",
+  "descrizione": "Salta in alto e scende al turno dopo. Può paralizzare."
+ },
+ "MUD_SHOT": {
+  "nome": "Fangospruzzo",
+  "descrizione": "Lancia fango sul nemico e ne abbassa la Velocità."
+ },
+ "POISON_TAIL": {
+  "nome": "Velencoda",
+  "descrizione": "Alta probabilità di brutto colpo. Può avvelenare."
+ },
+ "COVET": {
+  "nome": "Supplica",
+  "descrizione": "Supplica con dolcezza per ottenere lo strumento del nemico."
+ },
+ "VOLT_TACKLE": {
+  "nome": "Locomovolt",
+  "descrizione": "Una carica rischiosa che ferisce un po' l'utente."
+ },
+ "MAGICAL_LEAF": {
+  "nome": "Fogliamagica",
+  "descrizione": "Attacca con una strana foglia che non può essere evitata."
+ },
+ "WATER_SPORT": {
+  "nome": "Docciascudo",
+  "descrizione": "Si inzuppa d'acqua per aumentare la resistenza al fuoco."
+ },
+ "CALM_MIND": {
+  "nome": "Calmamente",
+  "descrizione": "Aumenta Att. e Dif. Speciale concentrando la mente."
+ },
+ "LEAF_BLADE": {
+  "nome": "Foglielama Affilata",
+  "descrizione": "Fende con una foglia affilata. Alta probabilità di brutto colpo."
+ },
+ "DRAGON_DANCE": {
+  "nome": "Dragodanza",
+  "descrizione": "Una danza mistica che aumenta Attacco e Velocità."
+ },
+ "ROCK_BLAST": {
+  "nome": "Cadutamassi",
+  "descrizione": "Scaglia massi sul nemico da 2 a 5 volte di fila."
+ },
+ "SHOCK_WAVE": {
+  "nome": "Ondashock",
+  "descrizione": "Un attacco elettrico rapido e inevitabile."
+ },
+ "WATER_PULSE": {
+  "nome": "Idropulsar",
+  "descrizione": "Attacca con onde ultrasoniche. Può confondere."
+ },
+ "DOOM_DESIRE": {
+  "nome": "Desiderio Fatale",
+  "descrizione": "Evoca una luce intensa per attaccare dopo 2 turni."
+ },
+ "PSYCHO_BOOST": {
+  "nome": "Psicospinta",
+  "descrizione": "Attacca a piena potenza, ma abbassa molto l'Att. Speciale."
+ }
+}

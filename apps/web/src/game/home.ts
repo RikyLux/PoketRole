@@ -1,21 +1,9 @@
 import { TILE, parseDirection } from "../shared/tiled.ts";
+import { activeWorld } from "../shared/mondo.ts";
 import type { SaveState } from "./game.ts";
 import { drawTile, type GameMap, type World } from "./world.ts";
 
 export type HomeChoice = { kind: "nuova"; mappa: string } | { kind: "continua" };
-
-const LAST_MAP_KEY = "poketrole/home/mappa";
-
-const home = () => document.getElementById("home") as HTMLElement;
-
-/** Mostra un messaggio nella home mentre il mondo si carica o se il caricamento fallisce. */
-export function homeStatus(message: string, error = false) {
-  const status = document.getElementById("home-stato");
-  if (!status) return;
-  status.textContent = message;
-  status.classList.toggle("errore", error);
-  status.hidden = !message;
-}
 
 /** Disegna l'intera mappa (livelli sotto e sopra, senza personaggi) su un canvas a scala 1. */
 function renderPreview(canvas: HTMLCanvasElement, map: GameMap) {
@@ -49,28 +37,27 @@ function playTime(ms: number) {
 }
 
 /**
- * Riempie la home con le mappe del mondo e attende la scelta del giocatore:
- * una nuova partita sulla mappa selezionata oppure il salvataggio esistente.
+ * Mostra le opzioni per iniziare su una mappa, riprendere la partita o tornare al mondo.
  */
-export function showHome(world: World, save: SaveState | undefined): Promise<HomeChoice> {
-  const root = home();
+export function chooseGame(world: World, save: SaveState | undefined): Promise<HomeChoice | undefined> {
+  const root = document.querySelector<HTMLDialogElement>("#partita")!;
   const form = root.querySelector<HTMLFormElement>("#home-form")!;
   const list = root.querySelector<HTMLElement>("#home-mappe")!;
   const resume = root.querySelector<HTMLButtonElement>("#home-continua")!;
   const resumeInfo = root.querySelector<HTMLElement>("#home-salvataggio")!;
+  const close = root.querySelector<HTMLButtonElement>("#partita-chiudi")!;
   const search = root.querySelector<HTMLInputElement>("#home-cerca")!;
   const empty = root.querySelector<HTMLElement>("#home-nessun-risultato")!;
-  const count = root.querySelector<HTMLElement>("#home-numero-mappe")!;
+  const count = root.querySelector<HTMLElement>("#partita-numero-mappe")!;
   const start = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
-  root.querySelector("#home-mondo")!.textContent = world.data.nome;
-  root.querySelector<HTMLElement>("#home-progetto")!.hidden = false;
 
   const byPath = new Map([...world.maps.values()].map((map) => [map.path, map]));
   const maps = [...new Set([...world.data.mappe.flatMap((path) => byPath.get(path) ?? []), ...world.maps.values()])];
 
+  const preference = `poketrole/home/mappa/${activeWorld() ?? world.data.nome}`;
   let remembered: string | null = null;
   try {
-    remembered = localStorage.getItem(LAST_MAP_KEY);
+    remembered = localStorage.getItem(preference) ?? localStorage.getItem("poketrole/home/mappa");
   } catch { /* nessuna preferenza */ }
   const selected = world.maps.has(remembered ?? "") ? remembered! : world.data.inizio.mappa;
 
@@ -82,7 +69,7 @@ export function showHome(world: World, save: SaveState | undefined): Promise<Hom
       renderPreview(canvas, previews.get(canvas)!);
       observer.unobserve(canvas);
     }
-  }, { rootMargin: "160px" });
+  }, { root: list, rootMargin: "160px" });
   const cards = maps.map((map) => {
     const label = document.createElement("label");
     label.className = "mappa";
@@ -128,46 +115,52 @@ export function showHome(world: World, save: SaveState | undefined): Promise<Hom
       return !label.hidden;
     });
     count.textContent = visible.length === 1 ? "1 mappa" : `${visible.length} mappe`;
-    count.hidden = false;
     empty.hidden = visible.length > 0;
     updateSelection();
   };
-  search.addEventListener("input", filterMaps);
-  list.addEventListener("change", updateSelection);
+  search.value = "";
   filterMaps();
 
+  resumeInfo.hidden = !save;
   if (save) {
-    resume.hidden = false;
-    resumeInfo.hidden = false;
-    resumeInfo.textContent = `${save.nome} · ${world.maps.get(save.posizione.mappa)?.name ?? save.posizione.mappa} · ${playTime(save.tempo)} · ${save.catturati.length} catturati`;
+    root.querySelector("#home-salvataggio-dettagli")!.textContent = `${save.nome} · ${world.maps.get(save.posizione.mappa)?.name ?? save.posizione.mappa} · ${playTime(save.tempo)} · ${save.catturati.length} catturati`;
   }
 
-  homeStatus("");
-  form.hidden = false;
-  root.hidden = false;
-
   return new Promise((resolve) => {
-    const finish = (choice: HomeChoice) => {
-      form.removeEventListener("submit", onSubmit);
-      resume.removeEventListener("click", onResume);
-      search.removeEventListener("input", filterMaps);
-      list.removeEventListener("change", updateSelection);
+    let choice: HomeChoice | undefined;
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    root.addEventListener("close", () => {
+      listeners.abort();
       observer.disconnect();
-      root.hidden = true;
+      list.replaceChildren();
       resolve(choice);
-    };
-    const onSubmit = (event: SubmitEvent) => {
+    }, { once: true });
+    form.addEventListener("submit", (event) => {
       event.preventDefault();
       const mappa = new FormData(form).get("mappa");
       if (start.disabled || typeof mappa !== "string" || !world.maps.has(mappa)) return;
       try {
-        localStorage.setItem(LAST_MAP_KEY, mappa);
+        localStorage.setItem(preference, mappa);
       } catch { /* ignorato */ }
-      finish({ kind: "nuova", mappa });
-    };
-    const onResume = () => finish({ kind: "continua" });
-    form.addEventListener("submit", onSubmit);
-    resume.addEventListener("click", onResume);
+      choice = { kind: "nuova", mappa };
+      root.close();
+    }, options);
+    resume.addEventListener("click", () => {
+      choice = { kind: "continua" };
+      root.close();
+    }, options);
+    close.addEventListener("click", () => root.close(), options);
+    root.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      root.close();
+    }, options);
+    search.addEventListener("input", filterMaps, options);
+    list.addEventListener("change", updateSelection, options);
+    root.showModal();
+    list.scrollTop = 0;
+    search.focus();
   });
 }
 

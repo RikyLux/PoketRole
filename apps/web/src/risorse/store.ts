@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from "react";
 import type { FrameAnimationData, GameData, SpriteData } from "../shared/data.ts";
 import { joinPath, relativePath, type TiledMap, type TiledTile, type TiledTileset } from "../shared/tiled.ts";
+import { withWorld } from "../shared/mondo.ts";
 
 export type Tab = "tileset" | "animazioni" | "sprite" | "immagini" | "libreria";
 export type Source = "progetto" | "libreria";
@@ -25,6 +26,8 @@ const UNDO_LIMIT = 100;
 export function sourceUrl(source: Source, path: string, version?: number) {
   const url = new URL(`${source}/${path.split("/").map(encodeURIComponent).join("/")}`, document.baseURI);
   if (version) url.searchParams.set("v", String(version));
+  // La libreria è condivisa fra i Mondi; i file del progetto appartengono al Mondo attivo.
+  if (source === "progetto") withWorld(url);
   return url.href;
 }
 
@@ -47,7 +50,7 @@ export function loadImage(url: string) {
 }
 
 async function request<T = { ok: boolean }>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(new URL(path, API), { cache: "no-store", ...init });
+  const response = await fetch(withWorld(new URL(path, API)), { cache: "no-store", ...init });
   const data = await response.json().catch(() => ({})) as T & { errore?: string };
   if (!response.ok) throw new Error(data.errore ?? `Errore ${response.status}`);
   return data;
@@ -121,8 +124,15 @@ export class AssetStore {
       this.game = await readJson<GameData>("gioco.json");
       this.onDisk.set("gioco.json", JSON.stringify(this.game));
       await this.loadDocuments();
-      const tab = new URLSearchParams(location.search).get("scheda") as Tab | null;
+      const params = new URLSearchParams(location.search);
+      const tab = params.get("scheda") as Tab | null;
       if (tab && ["tileset", "animazioni", "sprite", "immagini", "libreria"].includes(tab)) this.tab = tab;
+      const requestedTileset = params.get("tileset");
+      if (this.tab === "tileset" && requestedTileset) {
+        const doc = this.tilesets.get(requestedTileset)
+          ?? [...this.tilesets.values()].find((item) => item.data.name === requestedTileset);
+        if (doc) this.focus = { tab: "tileset", path: doc.path };
+      }
       this.ready = true;
       this.status = `Progetto “${this.game.nome}”: ${this.tilesets.size} tileset, ${Object.keys(this.game.sprite ?? {}).length} sprite, ${this.files.filter(isPng).length} immagini.`;
     } catch (error) {

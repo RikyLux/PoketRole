@@ -1,0 +1,422 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "name": "Interni",
+  "tilewidth": 16,
+  "tileheight": 16,
+  "tilecount": 40,
+  "columns": 8,
+  "margin": 0,
+  "spacing": 0,
+  "image": "interni.png",
+  "imagewidth": 128,
+  "imageheight": 80,
+  "tiles": [
+    {
+      "id": 0,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "parquet-1"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "parquet-2"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "parete-alta"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "parete-bassa"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "finestra-alta"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "finestra-bassa"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tappeto-1-1"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tappeto-2-1"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tappeto-3-1"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tappeto-1-2"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tappeto-2-2"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tappeto-3-2"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tappeto-1-3"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tappeto-2-3"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tappeto-3-3"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "zerbino"
+        },
+        {
+          "name": "comportamento",
+          "type": "string",
+          "value": "tappeto-uscita"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tavolo-1-1"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tavolo-2-1"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tavolo-1-2"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "tavolo-2-2"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "sedia"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "pianta-alta"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "pianta-vaso"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "letto-testa"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "letto-coperta"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "libreria-alta"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "libreria-bassa"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "fornello-alto"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "credenza"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "vuoto"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "orologio"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "quadro"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "vaso-fiori"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "cuscino"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "scale"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "libero-35"
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "bordo-stanza"
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "libero-37"
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "libero-38"
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "properties": [
+        {
+          "name": "Elemento",
+          "type": "string",
+          "value": "libero-39"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,344 @@
+{
+ "nota": "Classe semantica dei metatile EM. Prima valgono le eccezioni manuali del banco, poi il comportamento (attributi), poi il predefinito: General -> prato, secondari -> struttura.",
+ "classi": {
+  ".": {
+   "nome": "prato",
+   "passabile": true
+  },
+  "'": {
+   "nome": "prato-chiaro",
+   "passabile": true
+  },
+  ",": {
+   "nome": "erba-alta",
+   "passabile": true,
+   "comportamento": "erba-alta"
+  },
+  ":": {
+   "nome": "sentiero",
+   "passabile": true
+  },
+  "s": {
+   "nome": "sabbia",
+   "passabile": true
+  },
+  "p": {
+   "nome": "pavimento",
+   "passabile": true
+  },
+  "t": {
+   "nome": "terra",
+   "passabile": true
+  },
+  "g": {
+   "nome": "suolo",
+   "passabile": true
+  },
+  "*": {
+   "nome": "fiori",
+   "passabile": true
+  },
+  "c": {
+   "nome": "erba-cenere",
+   "passabile": true,
+   "comportamento": "erba-alta"
+  },
+  "~": {
+   "nome": "acqua",
+   "passabile": false,
+   "comportamento": "acqua"
+  },
+  "w": {
+   "nome": "acqua-bassa",
+   "passabile": true
+  },
+  "|": {
+   "nome": "cascata",
+   "passabile": false
+  },
+  "T": {
+   "nome": "albero",
+   "passabile": false
+  },
+  "B": {
+   "nome": "bosco-fitto",
+   "passabile": false
+  },
+  "^": {
+   "nome": "rupe",
+   "passabile": false
+  },
+  "R": {
+   "nome": "scoglio",
+   "passabile": false
+  },
+  "o": {
+   "nome": "masso",
+   "passabile": false
+  },
+  "v": {
+   "nome": "sporgenza-giu",
+   "passabile": true,
+   "comportamento": "sporgenza-giu"
+  },
+  "<": {
+   "nome": "sporgenza-sinistra",
+   "passabile": true,
+   "comportamento": "sporgenza-sinistra"
+  },
+  ">": {
+   "nome": "sporgenza-destra",
+   "passabile": true,
+   "comportamento": "sporgenza-destra"
+  },
+  "#": {
+   "nome": "recinto",
+   "passabile": false
+  },
+  "H": {
+   "nome": "struttura",
+   "passabile": false
+  },
+  "D": {
+   "nome": "porta",
+   "passabile": true,
+   "comportamento": "porta"
+  },
+  "X": {
+   "nome": "ingresso",
+   "passabile": true,
+   "comportamento": "porta"
+  },
+  "S": {
+   "nome": "cartello",
+   "passabile": false
+  },
+  "=": {
+   "nome": "scala",
+   "passabile": true
+  },
+  "_": {
+   "nome": "suolo-grotta",
+   "passabile": true,
+   "comportamento": "grotta"
+  },
+  "W": {
+   "nome": "parete",
+   "passabile": false
+  },
+  "L": {
+   "nome": "lava",
+   "passabile": false
+  }
+ },
+ "comportamenti": {
+  "0x02": ",",
+  "0x03": ",",
+  "0x09": ",",
+  "0x10": "~",
+  "0x11": "~",
+  "0x12": "~",
+  "0x14": "~",
+  "0x15": "~",
+  "0x19": "~",
+  "0x22": "~",
+  "0x2a": "~",
+  "0x50": "~",
+  "0x51": "~",
+  "0x52": "~",
+  "0x53": "~",
+  "0x16": "w",
+  "0x17": "w",
+  "0x13": "|",
+  "0x21": "s",
+  "0x06": "s",
+  "0x24": "c",
+  "0x08": "_",
+  "0x0b": "_",
+  "0x38": ">",
+  "0x39": "<",
+  "0x3b": "v",
+  "0x3e": "v",
+  "0x3f": "v",
+  "0x60": "X",
+  "0x61": "=",
+  "0x69": "D",
+  "0x6c": "D",
+  "0x8d": "D",
+  "0x8b": "D",
+  "0x70": "=",
+  "0x71": "=",
+  "0x72": "=",
+  "0x73": "=",
+  "0x78": "=",
+  "0x7a": "=",
+  "0x7b": "=",
+  "0x7c": "=",
+  "0x7d": "=",
+  "0x90": "^",
+  "0x92": "^",
+  "0x94": "^",
+  "0x9c": "^",
+  "0x96": "T",
+  "0x98": "T",
+  "0x9a": "T",
+  "0xa0": "t",
+  "0xd0": "^",
+  "0x07": "."
+ },
+ "banchi": {
+  "general": {
+   "predefinito": ".",
+   ".": "1-2 28 259 462 463",
+   "*": "4",
+   "S": "3 27 304 305",
+   "H": "0 5-12 16-20 24-26 32 34 35 40-43 48-51 56-59 61-63 66 67 69-75 77-83 85-96 98 99 101-103 236 237 240-245 248-253 426-428 434-436 440-444 448-453 456-460 467",
+   "B": "14 22 198 206",
+   "T": "15 23 29-31 37-39 45-47 53 54 55 64 468-471 476-479 484-487 492 493 498-501 508 509",
+   "p": "36 256-258 264-266 272-274",
+   "t": "260 261 267-269 275-277 331-333",
+   ":": "280-282 288-290 296-298",
+   "^": "68 100 104-117 120-125 128-132 136-140 143-151 155-160 162-166 168-174 180-183 189-191 211 212 219-231 494-497 416 417 424 425 432 433",
+   "R": "336-341 344-349 352-357 360-365 371 375 378-383",
+   "o": "404",
+   "=": "175 207",
+   "#": "306-308 312-314 320-322 328-330",
+   "'": "464-466 472-474 480-482 488 489"
+  },
+  "petalburg": {
+   "predefinito": "H",
+   ".": "513 518 519 632 633",
+   ":": "594 595",
+   "T": "589 590 596-601 645 652 654",
+   "#": "572-575 580-583 588 612-614"
+  },
+  "rustboro": {
+   "predefinito": "H",
+   "p": "515 538 552 553 571 699 701 707 708 710 711 723 732 736 737 744 746 748 760-762 768 770 776-778 786 789 792 793 795 797 800 805 806",
+   ".": "734 735 782 791",
+   "#": "679 695 702 703 717 719 727 733 741 745 764 801 812 823 830 831 850",
+   "B": "704 775 790",
+   "^": "631 827 828",
+   "=": "836 838 839 844 846-849",
+   "S": "856"
+  },
+  "dewford": {
+   "predefinito": "H",
+   "H": "515-520 538-540 808-810 812 813 816-821 824-826 828 829",
+   "s": "654",
+   "B": "537 569 570 578 579 583 647 655",
+   ".": "776 811 814 815 822 823 827 832 840",
+   "=": "835-837 843-845",
+   "^": "544",
+   "S": "562"
+  },
+  "cave": {
+   "predefinito": "W",
+   "_": "600-602 651 663 741 742 824-826 655",
+   "=": "516 867 699-709",
+   "o": "592",
+   "s": "663-682"
+  },
+  "meteor_falls": {
+   "predefinito": "W"
+  },
+  "rusturf_tunnel": {
+   "predefinito": "W"
+  },
+  "mirage_tower": {
+   "predefinito": "W"
+  },
+  "mauville": {
+   "predefinito": "H",
+   ".": "538 546 553 554 803 848-851 889 900",
+   "*": "520 528",
+   "^": "539-541 555 557 565-567 587 588 608 616 617 624 625 802 945 990 991 1016-1018",
+   "B": "542 543 579 705 550 713 876-879 886 887",
+   "s": "632 633",
+   "#": "640 656-658 689 690 698"
+  },
+  "lavaridge": {
+   "predefinito": "H",
+   "g": "520 516 517 524 776 777 784-788",
+   "B": "513 523 528 529 536 763 952 515 522 537 538 688 696",
+   "^": "616-618 620 624 626 628 632-636 638 639 780 796 512 525-527 532 539 541 592-595 600-603 607-611 619 621-623 625 627 629-631 637 649 665 669 673 677 681 685 689-693 742 743 747 748 751 754 755 759-761 766-771 773-775 778 779 782 783 790 791 793-795",
+   "L": "701 531 533 540 798 799",
+   ".": "514",
+   "T": "694 695 702 704-725 728 729 732-735 738 739 726 727 730 731 736 737 740 741 789 792",
+   "=": "534 535 668 670 686 687",
+   "*": "542 543",
+   "X": "598",
+   "w": "614 615 666 667 674-676 682-684 699 700 797",
+   "s": "640-644 648 650-652 656-658 664 672",
+   "#": "645-647 653-655 659-663"
+  },
+  "fallarbor": {
+   "predefinito": "H",
+   "g": "514 536 633 798 625 516-519",
+   "T": "524-526 619-622 627-630 624",
+   "^": "527 563 564 571-573 576 577 579-581 588 589 612 613 632 513 515 521 523 538",
+   "s": "761",
+   "S": "534",
+   "o": "537 547",
+   "=": "617"
+  },
+  "fortree": {
+   "predefinito": "H",
+   "B": "580 587",
+   ".": "609"
+  },
+  "mossdeep": {
+   "predefinito": "H",
+   "H": "752-756 760 761 776 777",
+   "^": "676 677 681 683-685 688-690 692 696-698 834 840 842"
+  },
+  "slateport": {
+   "predefinito": "H",
+   "p": "514 521 528-530 537",
+   "S": "660",
+   "H": "708 731 737-751 754 755"
+  },
+  "pacifidlog": {
+   "predefinito": "H",
+   "=": "546 564"
+  },
+  "lilycove": {
+   "predefinito": "H",
+   "p": "554",
+   "H": "576"
+  },
+  "sootopolis": {
+   "predefinito": "H",
+   "g": "721 729 748",
+   "^": "723 724 728 730 736-738"
+  },
+  "ever_grande": {
+   "predefinito": "H",
+   "p": "562 573",
+   ".": "636",
+   "*": "648 650 651 654 656 662"
+  },
+  "facility": {
+   "predefinito": "W",
+   "p": "552 896"
+  },
+  "bike_shop": {
+   "predefinito": "W",
+   "W": "624 626"
+  },
+  "battle_frontier_outside_west": {
+   "predefinito": "H",
+   "p": "616 617 636",
+   ".": "626"
+  },
+  "inside_ship": {
+   "predefinito": "W"
+  },
+  "battle_frontier": {
+   "predefinito": "W"
+  },
+  "building": {
+   "predefinito": "W"
+  }
+ }
+}

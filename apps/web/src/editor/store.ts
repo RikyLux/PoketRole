@@ -11,6 +11,7 @@ import {
   type TiledTileset,
 } from "../shared/tiled.ts";
 import { buildTileset, fetchJson, loadPicture, type Picture, type Tileset } from "../game/world.ts";
+import { withWorld } from "../shared/mondo.ts";
 import { catalogScore, generateMap, kindOfElement, readCatalog, type SketchGrid } from "./genera-mappa.ts";
 
 export type Tab = "mappa" | "collisioni" | "eventi" | "intestazione" | "collegamenti" | "incontri" | "tileset";
@@ -80,13 +81,15 @@ export class EditorStore {
       this.data = await fetchJson<GameData>("gioco.json");
       let files: string[] = [];
       try {
-        const response = await fetch(new URL("file-list", API), { cache: "no-store" });
+        const response = await fetch(withWorld(new URL("file-list", API)), { cache: "no-store" });
         if (response.ok) files = ((await response.json()) as { file: string[] }).file;
       } catch {
         // senza server di sviluppo si usano solo le mappe di gioco.json
       }
       this.files = files;
-      const maps = new Set([...this.data.mappe, ...files.filter((file) => file.toLowerCase().endsWith(".tmj"))]);
+      // Le mappe del Mondo sono quelle elencate in gioco.json: i .tmj presenti su disco ma non
+      // elencati sono sorgenti dei pacchetti (copiati quando si crea un Mondo) e non si aprono qui.
+      const maps = new Set(this.data.mappe);
       for (const file of files.filter((name) => name.toLowerCase().endsWith(".tsj"))) await this.loadTileset(file).catch(() => undefined);
       for (const path of maps) {
         try {
@@ -753,7 +756,7 @@ export class EditorStore {
   }
 
   private async write(path: string, value: unknown) {
-    const response = await fetch(new URL(`file?path=${encodeURIComponent(path)}`, API), {
+    const response = await fetch(withWorld(new URL(`file?path=${encodeURIComponent(path)}`, API)), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: `${JSON.stringify(value, null, 2)}\n`,

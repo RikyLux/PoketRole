@@ -1,12 +1,16 @@
 import { animationFrames, frameAt, spriteFrame, type FrameRect } from "../shared/animation.ts";
-import { STATS, STAT_NAMES, STATUS_COLOR, STATUS_LABEL, type GameData, type MoveData, type Stat, type StatusCondition } from "../shared/data.ts";
+import { MOVE_CATEGORY_LABEL, STATS, STAT_NAMES, STATUS_COLOR, STATUS_LABEL, type BattleWeather, type GameData, type MoveData, type Stat, type StatusCondition } from "../shared/data.ts";
 import {
   addExperience, catchAttempt, computeDamage, computeStats, displayName, effectiveSpeed, emptyStages, escapeAttempt,
-  expProgress, experienceYield, levelUpStats, maxHp, moveHits, movesAtLevel, randomInt, statusDamage,
-  type Creature, type Fighter,
+  expProgress, experienceYield, levelUpStats, maxHp, moveCategory, moveHits, movesAtLevel, randomInt, rulesOf, stageMultiplier, statusDamage, typeMultiplier,
+  type Creature, type Fighter, type Stages,
 } from "../shared/rules.ts";
 import { art, pixelEllipse } from "./art.ts";
 import { cry, play } from "./audio.ts";
+import {
+  chargingEffects, fixedDamage, flinchEffects, hitChanges, hitCount, magnitude, movePower, resolveMoveType, statusChanges,
+  vulnerableTo, weatherMoves,
+} from "./emerald-effects.ts";
 import { drawMini, drawText, drawTextFit, drawTextRight, TEXT_BATTLE, TEXT_DARK, textWidth } from "./font.ts";
 import type { Game, Scene } from "./game.ts";
 import { PartyScreen, BagScreen } from "./menus.ts";
@@ -19,6 +23,7 @@ export type BattleOptions = {
   kind: "selvatico" | "allenatore";
   enemies: Creature[];
   background: string;
+  weather?: BattleWeather;
   trainer?: { name: string; sprite?: string; reward: number; defeatText: string };
 };
 
@@ -33,6 +38,20 @@ const BACKGROUNDS: Record<string, { cielo: string[]; terreno: string[]; piattafo
 
 type Side = {
   fighter?: Fighter;
+  volatile: {
+    turns: number;
+    acted?: boolean;
+    flinch?: boolean;
+    confusion?: number;
+    protection?: boolean;
+    protectUses?: number;
+    toxicTurns?: number;
+    seeded?: boolean;
+    drowsy?: number;
+    minimized?: boolean;
+    charging?: string;
+    recharging?: string;
+  };
   shownHp: number;
   shownExp: number;
   offsetX: number;
@@ -46,7 +65,7 @@ type Side = {
   participants: Set<string>;
 };
 
-const newSide = (): Side => ({ shownHp: 0, shownExp: 0, offsetX: 0, offsetY: 0, visible: false, scale: 1, white: false, flicker: 0, boxOffset: 200, lunge: 0, participants: new Set() });
+const newSide = (): Side => ({ volatile: { turns: 0 }, shownHp: 0, shownExp: 0, offsetX: 0, offsetY: 0, visible: false, scale: 1, white: false, flicker: 0, boxOffset: 200, lunge: 0, participants: new Set() });
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string; size: number };
 
@@ -96,9 +115,11 @@ class BattleScene implements Scene {
   enemyIndex = 0;
   leveled = new Set<string>();
   private data: GameData;
+  private weather?: { kind: BattleWeather; turns: number };
 
   constructor(private game: Game, private options: BattleOptions) {
     this.data = game.world.data;
+    if (options.weather) this.weather = { kind: options.weather, turns: Infinity };
     const patterns = (this.data.transizioni ?? []).map((_, index) => game.world.pictures.get(PICTURE_KEYS.transition(index))).filter(Boolean) as Picture[];
     if (patterns.length) this.transitionPattern = patterns[Math.floor(Math.random() * patterns.length)];
   }
@@ -190,8 +211,8 @@ class BattleScene implements Scene {
   }
 
   private async finish(outcome: BattleOutcome): Promise<BattleOutcome> {
-    for (const creature of this.party) {
-      delete creature.sonno;
+    if (!this.data.mosse["emerald-rest"]) {
+      for (const creature of this.party) delete creature.sonno;
     }
     if (outcome === "vinto" && this.options.kind === "allenatore" && this.options.trainer) {
       const trainer = this.options.trainer;
@@ -214,6 +235,7 @@ class BattleScene implements Scene {
     const creature = this.options.enemies[index]!;
     this.enemyIndex = index;
     this.enemy.fighter = { creature, stages: emptyStages() };
+    this.enemy.volatile = { turns: 0 };
     this.enemy.shownHp = creature.ps;
     this.enemy.participants = new Set();
     if (!this.game.state.visti.includes(creature.specie)) this.game.state.visti.push(creature.specie);
@@ -230,6 +252,7 @@ class BattleScene implements Scene {
   private async sendOutPlayer(index: number, first: boolean) {
     const creature = this.party[index]!;
     this.player.fighter = { creature, stages: emptyStages() };
+    this.player.volatile = { turns: 0 };
     this.player.shownHp = creature.ps;
     this.player.shownExp = expProgress(this.data, creature);
     this.enemy.participants.add(creature.uid);
@@ -278,14 +301,21 @@ class BattleScene implements Scene {
   }
 
   private async turn(): Promise<BattleOutcome | undefined> {
-    const choice = await this.chooseAction();
+    const forced = this.player.volatile.charging ?? this.player.volatile.recharging;
+    const choice = forced ? { type: "mossa" as const, move: forced } : await this.chooseAction();
+    if (choice.type === "fuga" && this.options.kind === "allenatore") {
+      await this.say("No! Non puoi fuggire da una lotta tra allenatori!", true);
+      return undefined;
+    }
+    for (const side of [this.player, this.enemy]) {
+      side.volatile.turns++;
+      side.volatile.acted = false;
+      side.volatile.flinch = false;
+      side.volatile.protection = false;
+    }
     if (choice.type === "fuga") {
-      if (this.options.kind === "allenatore") {
-        await this.say("No! Non puoi fuggire da una lotta tra allenatori!", true);
-        return undefined;
-      }
       this.escapeAttempts++;
-      const ok = escapeAttempt(effectiveSpeed(this.data, this.player.fighter!), effectiveSpeed(this.data, this.enemy.fighter!), this.escapeAttempts, Math.random);
+      const ok = escapeAttempt(effectiveSpeed(this.data, this.player.fighter!), effectiveSpeed(this.data, this.enemy.fighter!), this.escapeAttempts, Math.random, rulesOf(this.data));
       if (ok) {
         play("run");
         await this.say("Scampato pericolo!", true);
@@ -317,7 +347,8 @@ class BattleScene implements Scene {
       : [[this.enemy, this.player, enemyMove], [this.player, this.enemy, playerMove]];
     for (const [attacker, defender, move] of order) {
       if (attacker.fighter!.creature.ps <= 0 || defender.fighter!.creature.ps <= 0) continue;
-      await this.useMove(attacker, defender, move);
+      const outcome = await this.useMove(attacker, defender, move);
+      if (outcome) return outcome;
       const result = await this.checkFaints();
       if (result !== "continua") return result === "fine" ? undefined : result;
     }
@@ -325,22 +356,59 @@ class BattleScene implements Scene {
   }
 
   private async enemyOnlyTurn(): Promise<BattleOutcome | undefined> {
-    await this.useMove(this.enemy, this.player, this.enemyChooseMove());
+    this.player.volatile.acted = true;
+    this.player.volatile.protectUses = 0;
+    const outcome = await this.useMove(this.enemy, this.player, this.enemyChooseMove());
+    if (outcome) return outcome;
     const result = await this.checkFaints();
     if (result !== "continua") return result === "fine" ? undefined : result;
     return this.endOfTurn();
   }
 
   private async endOfTurn(): Promise<BattleOutcome | undefined> {
+    if (this.weather && --this.weather.turns === 0) {
+      delete this.weather;
+      await this.say("Il tempo torna sereno.");
+    }
     for (const side of [this.player, this.enemy]) {
       const creature = side.fighter?.creature;
       if (!creature || creature.ps <= 0) continue;
-      const amount = statusDamage(this.data, creature);
-      if (!amount) continue;
-      creature.ps = Math.max(0, creature.ps - amount);
-      side.flicker = 12;
-      await this.say(creature.stato === "vel" ? `${this.name(side)} è ferito dal veleno!` : `${this.name(side)} è ferito dalla scottatura!`);
-      await this.drainHp(side);
+      const other = side === this.player ? this.enemy : this.player;
+      const max = maxHp(this.data, creature);
+      const types = this.data.specie[creature.specie]!.tipi;
+      const weather = this.weather?.kind;
+      if ((weather === "grandine" && !types.includes("Ghiaccio"))
+          || (weather === "sabbia" && !types.some((type) => ["Roccia", "Terra", "Acciaio"].includes(type)))) {
+        creature.ps = Math.max(0, creature.ps - Math.max(1, Math.floor(max / 16)));
+        await this.say(`${this.name(side)} è colpito ${weather === "grandine" ? "dalla grandine" : "dalla tempesta di sabbia"}!`);
+        await this.drainHp(side);
+      }
+      if (creature.ps > 0 && side.volatile.seeded && other.fighter!.creature.ps > 0) {
+        const damage = Math.min(creature.ps, Math.max(1, Math.floor(max / 8)));
+        creature.ps -= damage;
+        const beneficiary = other.fighter!.creature;
+        beneficiary.ps = Math.min(maxHp(this.data, beneficiary), beneficiary.ps + damage);
+        await this.say(`I semi assorbono energia da ${this.name(side)}!`);
+        await this.drainHp(side);
+        await this.drainHp(other);
+      }
+      if (creature.ps > 0) {
+        let amount = statusDamage(this.data, creature);
+        if (creature.stato === "vel" && creature.tossina) {
+          const turns = Math.min((side.volatile.toxicTurns ?? 0) + 1, 15);
+          side.volatile.toxicTurns = turns;
+          amount = Math.max(1, Math.floor(max / 16)) * turns;
+        }
+        if (amount) {
+          creature.ps = Math.max(0, creature.ps - amount);
+          side.flicker = 12;
+          await this.say(creature.stato === "vel" ? `${this.name(side)} è ferito dal veleno!` : `${this.name(side)} è ferito dalla scottatura!`);
+          await this.drainHp(side);
+        }
+      }
+      if (creature.ps > 0 && side.volatile.drowsy && --side.volatile.drowsy === 0 && !creature.stato) {
+        await this.inflictStatus(side, "son", false);
+      }
       const result = await this.checkFaints();
       if (result !== "continua") return result === "fine" ? undefined : result;
     }
@@ -350,22 +418,24 @@ class BattleScene implements Scene {
   /** Gestisce gli esausti: "continua" se la lotta prosegue normalmente, "fine" se il turno va chiuso. */
   private async checkFaints(): Promise<BattleOutcome | "continua" | "fine"> {
     let interrupted = false;
+    let won = false;
     if (this.enemy.fighter!.creature.ps <= 0) {
       interrupted = true;
       await this.faint(this.enemy);
       await this.giveExperience();
       const next = this.options.enemies.findIndex((creature, index) => index > this.enemyIndex && creature.ps > 0);
-      if (next < 0) return "vinto";
-      await this.sendOutEnemy(next, false);
+      won = next < 0;
+      if (!won) await this.sendOutEnemy(next, false);
     }
     if (this.player.fighter!.creature.ps <= 0) {
       interrupted = true;
       await this.faint(this.player);
       if (!this.party.some((creature) => creature.ps > 0)) return "perso";
+      if (won) return "vinto";
       const index = await this.chooseReplacement();
       await this.sendOutPlayer(index, false);
     }
-    return interrupted ? "fine" : "continua";
+    return won ? "vinto" : interrupted ? "fine" : "continua";
   }
 
   private async faint(side: Side) {
@@ -463,7 +533,7 @@ class BattleScene implements Scene {
           await this.say(`${displayName(this.data, creature)} non ha più mosse da usare!`, true);
           return { type: "mossa", move: "__scontro" };
         }
-        const move = await this.game.show(new MoveMenu(this.data, creature));
+        const move = await this.game.show(new MoveMenu(this.data, creature, this.weather?.kind));
         if (move < 0) continue;
         if (creature.mosse[move]!.pp <= 0) {
           await this.say("Non sono rimasti PP per questa mossa!", true);
@@ -499,6 +569,8 @@ class BattleScene implements Scene {
   }
 
   private enemyChooseMove(): string {
+    const forced = this.enemy.volatile.charging ?? this.enemy.volatile.recharging;
+    if (forced) return forced;
     const enemy = this.enemy.fighter!;
     const usable = enemy.creature.mosse.filter((move) => move.pp > 0 && this.data.mosse[move.id]);
     if (!usable.length) return "__scontro";
@@ -527,10 +599,23 @@ class BattleScene implements Scene {
 
   // ————————————————————————————————————————— Mosse
 
-  private async useMove(attacker: Side, defender: Side, moveId: string) {
+  private async useMove(attacker: Side, defender: Side, moveId: string): Promise<BattleOutcome | undefined> {
     const creature = attacker.fighter!.creature;
-    const move = moveId === "__scontro" ? STRUGGLE : this.data.mosse[moveId];
-    if (!move) return;
+    const target = defender.fighter!.creature;
+    const learnedMove = moveId === "__scontro" ? this.data.mosse["emerald-struggle"] ?? STRUGGLE : this.data.mosse[moveId];
+    if (!learnedMove) return;
+    const weather = this.weather?.kind;
+    const code = learnedMove.emerald?.effetto ?? "";
+    let move = resolveMoveType(learnedMove, creature, weather);
+    attacker.volatile.acted = true;
+    if (code !== "EFFECT_PROTECT") attacker.volatile.protectUses = 0;
+    if (attacker.volatile.recharging) {
+      delete attacker.volatile.recharging;
+      await this.say(`${this.name(attacker)} deve ricaricarsi!`);
+      return;
+    }
+    const releasing = attacker.volatile.charging === moveId;
+    delete attacker.volatile.charging;
     // Stati che impediscono di agire.
     if (creature.stato === "son") {
       creature.sonno = (creature.sonno ?? 1) - 1;
@@ -540,11 +625,11 @@ class BattleScene implements Scene {
         await this.say(`${this.name(attacker)} si è svegliato!`);
       } else {
         await this.say(`${this.name(attacker)} dorme profondamente.`);
-        return;
+        if (code !== "EFFECT_SNORE") return;
       }
     }
     if (creature.stato === "gel") {
-      if (Math.random() < 0.2) {
+      if (code === "EFFECT_THAW_HIT" || Math.random() < 0.2) {
         delete creature.stato;
         await this.say(`${this.name(attacker)} non è più congelato!`);
       } else {
@@ -552,35 +637,125 @@ class BattleScene implements Scene {
         return;
       }
     }
+    if (attacker.volatile.flinch) {
+      await this.say(`${this.name(attacker)} tentenna!`);
+      return;
+    }
+    if (attacker.volatile.confusion) {
+      attacker.volatile.confusion--;
+      if (!attacker.volatile.confusion) {
+        await this.say(`${this.name(attacker)} non è più confuso!`);
+      } else {
+        await this.say(`${this.name(attacker)} è confuso!`);
+        if (Math.random() < 0.5) {
+          const stats = computeStats(this.data, creature);
+          const stages = attacker.fighter!.stages;
+          const attack = Math.floor(stats.att * stageMultiplier(stages.att));
+          const defense = Math.floor(stats.dif * stageMultiplier(stages.dif));
+          const damage = Math.floor(Math.floor((Math.floor(2 * creature.livello / 5 + 2) * 40 * attack) / Math.max(1, defense)) / 50) + 2;
+          creature.ps = Math.max(0, creature.ps - damage);
+          await this.say("Si è colpito da solo!");
+          await this.drainHp(attacker);
+          return;
+        }
+      }
+    }
     if (creature.stato === "par" && Math.random() < 0.25) {
       await this.say(`${this.name(attacker)} è paralizzato! Non riesce a muoversi!`);
       return;
     }
     const slot = creature.mosse.find((item) => item.id === moveId);
-    if (slot) slot.pp = Math.max(0, slot.pp - 1);
+    if (slot && !releasing) slot.pp = Math.max(0, slot.pp - 1);
+    if (chargingEffects.has(code) && !releasing && !(code === "EFFECT_SOLAR_BEAM" && weather === "sole")) {
+      attacker.volatile.charging = moveId;
+      const messages: Record<string, string> = {
+        "emerald-fly": "si alza in volo",
+        "emerald-bounce": "salta in alto",
+        "emerald-dig": "si nasconde sottoterra",
+        "emerald-dive": "si immerge",
+      };
+      await this.say(`${this.name(attacker)} ${messages[moveId] ?? "si prepara all'attacco"}!`);
+      if (code === "EFFECT_SKULL_BASH") await this.changeStage(attacker, "dif", 1);
+      return;
+    }
     await this.say(`${this.name(attacker)} usa ${move.nome.toUpperCase()}!`);
-    const selfTarget = move.categoria === "stato" && (move.effetto?.bersaglio === "se" || move.effetto?.cura);
-    if (!selfTarget && !moveHits(move, attacker.fighter!, defender.fighter!, Math.random)) {
+    if (code === "EFFECT_EXPLOSION") {
+      creature.ps = 0;
+      await this.drainHp(attacker);
+    }
+    const selfTarget = effectTarget(move) === "se";
+    const vulnerabilities = vulnerableTo[defender.volatile.charging ?? ""];
+    const bonus = vulnerabilities?.[moveId] ?? 1;
+    if (!selfTarget && vulnerabilities && !vulnerabilities[moveId]) {
+      await this.say(`${this.name(defender)} evita la mossa!`);
+      return;
+    }
+    if (!selfTarget && defender.volatile.protection && (move.emerald?.flag.includes("FLAG_PROTECT_AFFECTED") ?? true)) {
+      await this.say(`${this.name(defender)} si protegge!`);
+      return;
+    }
+    let accuracy = move;
+    if (code === "EFFECT_THUNDER" && weather === "sole") accuracy = { ...move, precisione: 50 };
+    if (moveId === "__scontro") accuracy = { ...move, precisione: 0 };
+    const hits = code === "EFFECT_OHKO"
+      ? creature.livello >= target.livello && Math.random() * 100 < move.precisione + creature.livello - target.livello
+      : selfTarget || (code === "EFFECT_THUNDER" && weather === "pioggia") || moveHits(accuracy, attacker.fighter!, defender.fighter!, Math.random);
+    if (!hits) {
       await this.lunge(attacker);
       await this.say(`L’attacco di ${this.name(attacker)} fallisce!`);
       return;
     }
+    if (
+      (code === "EFFECT_DREAM_EATER" && target.stato !== "son")
+      || (code === "EFFECT_SNORE" && creature.stato !== "son")
+      || (code === "EFFECT_FAKE_OUT" && attacker.volatile.turns !== 1)
+      || (code === "EFFECT_ENDEAVOR" && target.ps <= creature.ps)
+    ) {
+      await this.say("La mossa fallisce!");
+      return;
+    }
     if (move.categoria === "danno") {
-      const result = computeDamage(this.data, attacker.fighter!, defender.fighter!, move, Math.random);
-      if (result.effectiveness === 0) {
-        await this.say(`Non ha effetto su ${this.name(defender)}…`);
-        return;
+      if (code === "EFFECT_MAGNITUDE") {
+        const { level, power } = magnitude(Math.random);
+        move = { ...move, potenza: power };
+        await this.say(`Magnitudo ${level}!`);
       }
-      await this.lunge(attacker);
-      await this.moveAnimation(move, defender);
-      play(result.effectiveness > 1 ? "super" : result.effectiveness < 1 ? "weak" : "hit");
-      defender.flicker = 16;
-      const dealt = Math.min(defender.fighter!.creature.ps, result.damage);
-      defender.fighter!.creature.ps -= dealt;
-      await this.drainHp(defender);
-      if (result.critical) await this.say("Brutto colpo!");
-      if (result.effectiveness > 1) await this.say("È superefficace!");
-      else if (result.effectiveness < 1) await this.say("Non è molto efficace…");
+      const count = hitCount(code, Math.random);
+      let dealt = 0;
+      let landed = 0;
+      for (let hit = 1; hit <= count && target.ps > 0; hit++) {
+        if (code === "EFFECT_TRIPLE_KICK" && hit > 1 && !moveHits(move, attacker.fighter!, defender.fighter!, Math.random)) break;
+        const power = movePower(this.data, move, creature, hit);
+        const result = computeDamage(this.data, attacker.fighter!, defender.fighter!, { ...move, potenza: power }, Math.random, {
+          damage: fixedDamage(code, creature, target, Math.random),
+          weather,
+          multiplier: bonus,
+          typeless: Boolean(move.emerald && (moveId === "__scontro" || moveId === "emerald-struggle")),
+        });
+        if (result.effectiveness === 0) {
+          await this.say(`Non ha effetto su ${this.name(defender)}…`);
+          return;
+        }
+        await this.lunge(attacker);
+        await this.moveAnimation(move, defender);
+        play(result.effectiveness > 1 ? "super" : result.effectiveness < 1 ? "weak" : "hit");
+        defender.flicker = 16;
+        const damage = result.damage * (code === "EFFECT_FLINCH_MINIMIZE_HIT" && defender.volatile.minimized ? 2 : 1);
+        const lost = Math.min(code === "EFFECT_FALSE_SWIPE" ? target.ps - 1 : target.ps, damage);
+        dealt += lost;
+        target.ps -= lost;
+        landed++;
+        await this.drainHp(defender);
+        if (result.critical) await this.say("Brutto colpo!");
+        if (hit === 1 && result.effectiveness > 1) await this.say("È superefficace!");
+        else if (hit === 1 && result.effectiveness < 1) await this.say("Non è molto efficace…");
+      }
+      if (count > 1) await this.say(`Colpi a segno: ${landed}!`);
+      if (code === "EFFECT_RECHARGE") attacker.volatile.recharging = moveId;
+      if (move.emerald && move.tipo === "Fuoco" && target.ps > 0 && target.stato === "gel") {
+        delete target.stato;
+        await this.say(`${this.name(defender)} non è più congelato!`);
+      }
       const effect = move.effetto;
       if (effect?.assorbe && dealt > 0) {
         const max = maxHp(this.data, creature);
@@ -594,11 +769,28 @@ class BattleScene implements Scene {
         await this.drainHp(attacker);
         await this.say(`${this.name(attacker)} subisce il contraccolpo!`);
       }
-      if (effect && defender.fighter!.creature.ps > 0 && (effect.stato || effect.statistica) && Math.random() * 100 < (effect.probabilita ?? 100)) {
+      if (effect && (target.ps > 0 || effect.bersaglio === "se") && (effect.stato || effect.statistica) && Math.random() * 100 < (effect.probabilita ?? 100)) {
         await this.applyEffect(attacker, defender, move, true);
       }
+      const chance = move.emerald?.probabilita ?? 0;
+      if (target.ps > 0 && !defender.volatile.acted && flinchEffects.has(code) && (code === "EFFECT_FAKE_OUT" || Math.random() * 100 < chance)) {
+        defender.volatile.flinch = true;
+      }
+      if (target.ps > 0 && code === "EFFECT_CONFUSE_HIT" && Math.random() * 100 < chance) await this.confuse(defender);
+      if (hitChanges[code] && (code === "EFFECT_SUPERPOWER" || Math.random() * 100 < chance)) {
+        for (const [stat, amount] of hitChanges[code]) await this.changeStage(attacker, stat, amount);
+      }
     } else {
-      await this.moveAnimation(move, effectTarget(move) === "se" ? attacker : defender);
+      await this.moveAnimation(move, selfTarget ? attacker : defender);
+      if (code === "EFFECT_TELEPORT") {
+        if (this.options.kind === "selvatico") {
+          await this.say(`${this.name(attacker)} abbandona la lotta!`, true);
+          return "fuga";
+        }
+        await this.say("La mossa fallisce!");
+        return;
+      }
+      if (code && await this.applyEmeraldStatus(code, attacker, defender)) return;
       await this.applyEffect(attacker, defender, move, false);
     }
   }
@@ -613,7 +805,17 @@ class BattleScene implements Scene {
         await this.say(`I PS di ${this.name(attacker)} sono al massimo!`);
         return;
       }
-      creature.ps = Math.min(max, creature.ps + Math.floor(max * effect.cura));
+      if (move.emerald?.effetto === "EFFECT_REST") {
+        creature.stato = "son";
+        creature.sonno = 3;
+        delete creature.tossina;
+        attacker.volatile.toxicTurns = 0;
+        await this.say(`${this.name(attacker)} si addormenta!`);
+      }
+      const weatherHealing = ["EFFECT_SYNTHESIS", "EFFECT_MORNING_SUN", "EFFECT_MOONLIGHT"].includes(move.emerald?.effetto ?? "");
+      let fraction = effect.cura;
+      if (weatherHealing && this.weather) fraction = this.weather.kind === "sole" ? 2 / 3 : 1 / 4;
+      creature.ps = Math.min(max, creature.ps + Math.max(1, Math.floor(max * fraction)));
       play("heal");
       await this.drainHp(attacker);
       await this.say(`${this.name(attacker)} recupera PS!`);
@@ -621,38 +823,140 @@ class BattleScene implements Scene {
     if (effect.stato) {
       const target = defender.fighter!.creature;
       const types = this.data.specie[target.specie]!.tipi;
-      const immune = (effect.stato === "sco" && types.includes("Fuoco")) || (effect.stato === "vel" && types.includes("Veleno")) || (effect.stato === "gel" && types.includes("Ghiaccio"));
+      const code = move.emerald?.effetto;
+      const immune = (effect.stato === "sco" && types.includes("Fuoco"))
+        || (effect.stato === "vel" && (types.includes("Veleno") || (code && types.includes("Acciaio"))))
+        || (effect.stato === "gel" && types.includes("Ghiaccio"))
+        || (code === "EFFECT_PARALYZE" && typeMultiplier(this.data, move.tipo, types) === 0);
       if (target.stato || immune) {
         if (!secondary) await this.say(target.stato ? `${this.name(defender)} ha già un problema di stato!` : "Ma non ha effetto!");
       } else {
-        target.stato = effect.stato;
-        if (effect.stato === "son") target.sonno = randomInt(Math.random, 2, 5);
-        play("weak");
-        const text: Record<StatusCondition, string> = {
-          par: "è paralizzato! Forse non riuscirà ad attaccare!",
-          son: "si è addormentato!",
-          vel: "è stato avvelenato!",
-          sco: "è stato scottato!",
-          gel: "è stato congelato!",
-        };
-        await this.say(`${this.name(defender)} ${text[effect.stato]}`);
+        await this.inflictStatus(defender, effect.stato, code === "EFFECT_TOXIC" || code === "EFFECT_POISON_FANG");
       }
     }
     if (effect.statistica && effect.stadi) {
       const side = effect.bersaglio === "se" ? attacker : defender;
-      const stages = side.fighter!.stages;
-      const stat = effect.statistica;
-      const before = stages[stat];
-      stages[stat] = Math.max(-6, Math.min(6, before + effect.stadi));
-      const label = STAT_NAMES[stat];
-      if (stages[stat] === before) {
-        await this.say(`${label} di ${this.name(side)} non può ${effect.stadi > 0 ? "salire" : "scendere"} oltre!`);
-      } else {
-        play(effect.stadi > 0 ? "levelup" : "weak");
-        side.flicker = 8;
-        const amount = Math.abs(effect.stadi) > 1 ? (effect.stadi > 0 ? "sale molto" : "scende molto") : (effect.stadi > 0 ? "sale" : "scende");
-        await this.say(`${label} di ${this.name(side)} ${amount}!`);
+      await this.changeStage(side, effect.statistica, effect.stadi);
+    }
+  }
+
+  private async applyEmeraldStatus(code: string, attacker: Side, defender: Side) {
+    const weather = weatherMoves[code as keyof typeof weatherMoves];
+    if (weather) {
+      if (this.weather?.kind === weather) await this.say("La mossa fallisce!");
+      else {
+        this.weather = { kind: weather, turns: 5 };
+        const messages: Record<BattleWeather, string> = {
+          pioggia: "Inizia a piovere!", sole: "Il sole splende forte!",
+          sabbia: "Si alza una tempesta di sabbia!", grandine: "Comincia a grandinare!",
+        };
+        await this.say(messages[weather]);
       }
+      return true;
+    }
+    const changes = statusChanges[code];
+    if (changes) {
+      const side = code === "EFFECT_TICKLE" ? defender : attacker;
+      for (const [stat, amount] of changes) await this.changeStage(side, stat, amount);
+      return true;
+    }
+    const target = defender.fighter!.creature;
+    switch (code) {
+      case "EFFECT_CONFUSE":
+      case "EFFECT_TEETER_DANCE":
+        if (defender.volatile.confusion) await this.say(`${this.name(defender)} è già confuso!`);
+        else await this.confuse(defender);
+        return true;
+      case "EFFECT_FOCUS_ENERGY":
+        if (attacker.fighter!.concentrazione) await this.say("La mossa fallisce!");
+        else {
+          attacker.fighter!.concentrazione = true;
+          await this.say(`${this.name(attacker)} si concentra!`);
+        }
+        return true;
+      case "EFFECT_PROTECT": {
+        const uses = attacker.volatile.protectUses ?? 0;
+        attacker.volatile.protection = !defender.volatile.acted && Math.random() < 1 / 2 ** uses;
+        attacker.volatile.protectUses = attacker.volatile.protection ? Math.min(uses + 1, 15) : 0;
+        await this.say(attacker.volatile.protection ? `${this.name(attacker)} si prepara a proteggersi!` : "La mossa fallisce!");
+        return true;
+      }
+      case "EFFECT_LEECH_SEED":
+        if (defender.volatile.seeded || this.data.specie[target.specie]!.tipi.includes("Erba")) {
+          await this.say("La mossa fallisce!");
+        } else {
+          defender.volatile.seeded = true;
+          await this.say(`I semi attecchiscono su ${this.name(defender)}!`);
+        }
+        return true;
+      case "EFFECT_YAWN":
+        if (target.stato || defender.volatile.drowsy) await this.say("La mossa fallisce!");
+        else {
+          defender.volatile.drowsy = 2;
+          await this.say(`${this.name(defender)} si sente assonnato!`);
+        }
+        return true;
+      case "EFFECT_HAZE":
+        attacker.fighter!.stages = emptyStages();
+        defender.fighter!.stages = emptyStages();
+        await this.say("Le variazioni delle statistiche si annullano!");
+        return true;
+      case "EFFECT_REFRESH": {
+        const creature = attacker.fighter!.creature;
+        if (creature.stato === "vel" || creature.stato === "par" || creature.stato === "sco") {
+          delete creature.stato;
+          delete creature.tossina;
+          await this.say(`${this.name(attacker)} sta di nuovo bene!`);
+        } else {
+          await this.say("La mossa fallisce!");
+        }
+        return true;
+      }
+      case "EFFECT_SPLASH":
+        await this.say("Non succede nulla!");
+        return true;
+      case "EFFECT_MINIMIZE":
+        attacker.volatile.minimized = true;
+        break;
+    }
+    return false;
+  }
+
+  private async confuse(side: Side) {
+    if (side.volatile.confusion) return;
+    side.volatile.confusion = randomInt(Math.random, 2, 5);
+    await this.say(`${this.name(side)} è confuso!`);
+  }
+
+  private async inflictStatus(side: Side, status: StatusCondition, toxic: boolean) {
+    const creature = side.fighter!.creature;
+    creature.stato = status;
+    creature.tossina = toxic || undefined;
+    side.volatile.toxicTurns = 0;
+    if (status === "son") creature.sonno = randomInt(Math.random, 2, 5);
+    play("weak");
+    const text: Record<StatusCondition, string> = {
+      par: "è paralizzato! Forse non riuscirà ad attaccare!",
+      son: "si è addormentato!",
+      vel: toxic ? "è stato gravemente avvelenato!" : "è stato avvelenato!",
+      sco: "è stato scottato!",
+      gel: "è stato congelato!",
+    };
+    await this.say(`${this.name(side)} ${text[status]}`);
+  }
+
+  private async changeStage(side: Side, stat: keyof Stages, amount: number) {
+    const stages = side.fighter!.stages;
+    const before = stages[stat];
+    stages[stat] = Math.max(-6, Math.min(6, before + amount));
+    const label = STAT_NAMES[stat];
+    if (stages[stat] === before) {
+      await this.say(`${label} di ${this.name(side)} non può ${amount > 0 ? "salire" : "scendere"} oltre!`);
+    } else {
+      play(amount > 0 ? "levelup" : "weak");
+      side.flicker = 8;
+      const direction = amount > 0 ? "sale" : "scende";
+      await this.say(`${label} di ${this.name(side)} ${direction}${Math.abs(amount) > 1 ? " molto" : ""}!`);
     }
   }
 
@@ -793,6 +1097,7 @@ class BattleScene implements Scene {
     } else if (item.tipo === "stato") {
       delete creature.stato;
       delete creature.sonno;
+      delete creature.tossina;
       play("heal");
       await this.say(`${displayName(this.data, creature)} sta di nuovo bene!`, true);
     } else if (item.tipo === "rianima") {
@@ -1009,7 +1314,7 @@ function drawArena(context: CanvasRenderingContext2D, arena: Picture, horizon: n
 }
 
 function effectTarget(move: MoveData) {
-  return move.effetto?.bersaglio === "se" || move.effetto?.cura ? "se" : "nemico";
+  return move.categoria === "stato" && (move.emerald?.bersaglio === "MOVE_TARGET_USER" || move.effetto?.bersaglio === "se" || move.effetto?.cura) ? "se" : "nemico";
 }
 
 const silhouettes = new WeakMap<object, HTMLCanvasElement>();
@@ -1142,7 +1447,7 @@ class ActionMenu extends PromiseWidget<number> {
 
 class MoveMenu extends PromiseWidget<number> {
   private cursor = 0;
-  constructor(private data: GameData, private creature: Creature) {
+  constructor(private data: GameData, private creature: Creature, private weather?: BattleWeather) {
     super();
   }
 
@@ -1175,15 +1480,18 @@ class MoveMenu extends PromiseWidget<number> {
     }
     const slot = this.creature.mosse[this.cursor];
     if (!slot) return;
-    const move = this.data.mosse[slot.id];
-    const ratio = slot.pp / (move?.pp ?? 1);
+    const learnedMove = this.data.mosse[slot.id];
+    if (!learnedMove) return;
+    const move = resolveMoveType(learnedMove, this.creature, this.weather);
+    const ratio = slot.pp / move.pp;
     const style = ratio === 0 ? { color: "#e03820", shadow: "#f8c8b0" } : ratio <= 0.25 ? { color: "#e87818", shadow: "#f8d8b0" } : ratio <= 0.5 ? { color: "#c89800", shadow: "#f8e8a0" } : TEXT_DARK;
     drawText(context, "PP", 168, 121, style);
-    drawTextRight(context, `${slot.pp}/${move?.pp ?? 0}`, 231, 121, style);
-    const type = (move?.tipo ?? "").toUpperCase();
+    drawTextRight(context, `${slot.pp}/${move.pp}`, 231, 121, style);
+    const type = move.tipo.toUpperCase();
     const label = `TIPO/${type}`;
-    if (textWidth(label) <= 64) drawText(context, label, 168, 137);
-    else drawTextFit(context, type, 168, 137, 64, TEXT_DARK, "right");
+    if (textWidth(label) <= 64) drawText(context, label, 168, 132);
+    else drawTextFit(context, type, 168, 132, 64, TEXT_DARK, "right");
+    drawText(context, MOVE_CATEGORY_LABEL[moveCategory(this.data, move)].toUpperCase(), 168, 143);
   }
 }
 

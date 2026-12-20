@@ -1,5 +1,6 @@
-import type { GameData, SpeciesData } from "../shared/data.ts";
+import type { BattleWeather, GameData, SpeciesData } from "../shared/data.ts";
 import { frameAt, frameDuration } from "../shared/animation.ts";
+import { withWorld } from "../shared/mondo.ts";
 import {
   FLIP_MASK, FLIP_H, FLIP_V, FLIP_D, TILE, getBool, getNumber, getProp, getString, joinPath, layerRole, mapIdFromPath, objectCell,
   parseDirection, readBorder, readConnections, readEncounters, tileBehavior, tileRect,
@@ -55,6 +56,8 @@ export type GameMap = {
   encounters: EncounterTable;
   border?: BorderRect;
   battleBackground: string;
+  battleWeather?: BattleWeather;
+  navigable?: boolean;
   background: string;
   showName: boolean;
 };
@@ -99,7 +102,7 @@ export const PICTURE_KEYS = {
 const BASE = new URL("progetto/", document.baseURI);
 
 export async function fetchJson<T>(path: string): Promise<T> {
-  const response = await fetch(new URL(encodeURI(path), BASE), { cache: "no-store" });
+  const response = await fetch(withWorld(new URL(encodeURI(path), BASE)), { cache: "no-store" });
   if (!response.ok) throw new Error(`Impossibile leggere ${path} (${response.status}).`);
   return response.json() as Promise<T>;
 }
@@ -113,7 +116,7 @@ export function loadPicture(path: string): Promise<Picture> {
       const image = new Image();
       image.onload = () => resolve(image);
       image.onerror = () => reject(new Error(`Immagine non trovata: ${path}`));
-      image.src = new URL(encodeURI(path), BASE).href;
+      image.src = withWorld(new URL(encodeURI(path), BASE)).href;
     });
     imageCache.set(path, promise);
   }
@@ -284,6 +287,7 @@ export async function buildMap(path: string, tiled: TiledMap): Promise<GameMap> 
   };
   walk(tiled.layers);
 
+  const weather = getString(tiled, "meteo");
   return {
     id, path, tiled,
     name: getString(tiled, "nome", id.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())),
@@ -294,6 +298,8 @@ export async function buildMap(path: string, tiled: TiledMap): Promise<GameMap> 
     encounters: readEncounters(tiled),
     border: readBorder(tiled),
     battleBackground: getString(tiled, "sfondo_lotta", "prato"),
+    battleWeather: weather === "pioggia" || weather === "sole" || weather === "sabbia" || weather === "grandine" ? weather : undefined,
+    navigable: getBool(tiled, "navigabile"),
     background: tiled.backgroundcolor ?? "#000000",
     showName: getBool(tiled, "mostra_nome", true),
   };
@@ -352,10 +358,10 @@ export function tint(picture: Picture, options: SpeciesData["tinta"]): Picture {
 export async function loadWorld(): Promise<World> {
   const data = await fetchJson<GameData>("gioco.json");
   const maps = new Map<string, GameMap>();
-  await Promise.all(data.mappe.map(async (path) => {
-    const map = await loadMap(path);
+  for (const map of await Promise.all(data.mappe.map(loadMap))) {
+    if (maps.has(map.id)) throw new Error(`ID mappa duplicato: ${map.id} (${map.path}).`);
     maps.set(map.id, map);
-  }));
+  }
   const pictures = new Map<string, Picture>();
   await Promise.all(Object.entries(data.sprite).map(async ([id, sprite]) => {
     pictures.set(id, await loadPicture(sprite.immagine));

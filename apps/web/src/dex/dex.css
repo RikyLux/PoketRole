@@ -1,0 +1,133 @@
+/* Stili propri della pagina Dex. Le classi di base (app, schede, due-colonne, pannello,
+   campo, carta…) arrivano da risorse.css, importato prima di questo file. */
+
+/* Pastiglie dei tipi */
+.tipo-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+.tipi-riga { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+
+.tipi-editor { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tipo-pill { display: inline-flex; align-items: center; gap: 2px; }
+.tipo-pill select {
+  color: #fff;
+  font-weight: 600;
+  border: none;
+  border-radius: 999px;
+  padding: 2px 8px;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+.tipo-pill select option { color: var(--testo); background: var(--pannello); text-shadow: none; }
+
+/* Copertina sprite nelle carte della galleria */
+.sprite-copertina {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+}
+.senza-sprite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px dashed var(--bordo);
+  border-radius: 6px;
+  color: var(--tenue);
+  font-size: 22px;
+}
+.sprite-mostro { gap: 12px; }
+
+/* Statistiche base, con barre */
+.statistiche { display: flex; flex-direction: column; gap: 6px; }
+.stat-riga { display: grid; grid-template-columns: 72px auto 1fr; align-items: center; gap: 8px; }
+.stat-riga.totale { margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--bordo); }
+.stat-riga.totale strong { text-align: right; width: 60px; }
+.stat-nome { font-size: 11px; color: var(--tenue); font-weight: 600; }
+.stat-barra {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bordo) 60%, transparent);
+  overflow: hidden;
+}
+.stat-barra > i { position: absolute; inset: 0 auto 0 0; display: block; border-radius: 999px; background: var(--accento); transition: width 0.15s ease; }
+
+/* Elenco delle mosse (scheda Mosse) */
+.elenco-mosse { display: flex; flex-direction: column; gap: 4px; }
+.riga-mossa {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  text-align: left;
+  background: var(--pannello);
+  border: 1px solid var(--bordo);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.riga-mossa:hover { border-color: var(--evidenza); }
+.riga-mossa.attivo { border-color: var(--evidenza); background: var(--mint); }
+.riga-mossa-nome { display: flex; flex-direction: column; min-width: 0; }
+.riga-mossa-nome strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.riga-mossa-nome small { color: var(--tenue); font-size: 11px; }
+.riga-mossa-dati { display: inline-flex; gap: 10px; font-size: 11px; color: var(--tenue); white-space: nowrap; }
+
+/* Tabella delle mosse imparate (learnset) */
+.learnset table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.learnset th { text-align: left; font-size: 11px; color: var(--tenue); font-weight: 600; padding: 2px 4px; }
+.learnset td { padding: 3px 4px; vertical-align: middle; }
+.learnset td select { width: 100%; }
+.learnset td .nota { padding: 6px 2px; }
+.learnset > button { margin-top: 6px; }
+
+textarea {
+  font: inherit;
+  width: 100%;
+  resize: vertical;
+  padding: 6px 8px;
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  background: var(--pannello);
+  color: var(--testo);
+}
+
+/* Scheda Tipi: matrice di efficacia */
+.tipi-scheda .barra { flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.matrice-scorri { overflow: auto; }
+.matrice-tipi { border-collapse: separate; border-spacing: 2px; font-size: 11px; }
+.matrice-tipi th { font-weight: 600; color: var(--tenue); }
+.matrice-tipi thead th { position: sticky; top: 0; z-index: 2; background: var(--sfondo, var(--pannello)); }
+.matrice-tipi th.angolo { position: sticky; left: 0; top: 0; z-index: 3; background: var(--sfondo, var(--pannello)); color: var(--tenue); font-weight: 500; white-space: nowrap; }
+.matrice-tipi tbody th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--sfondo, var(--pannello)); }
+.matrice-tipi .intestazione-def { display: inline-block; transform: translateY(0); text-transform: uppercase; }
+.matrice-tipi .cella-tipo { border: none; background: none; padding: 0; cursor: pointer; }
+.matrice-tipi tr.riga-attiva th[scope="row"] .tipo-chip { outline: 2px solid var(--evidenza); outline-offset: 1px; }
+.cella-eff {
+  width: 34px;
+  height: 26px;
+  border: 1px solid var(--bordo);
+  border-radius: 5px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 11px;
+  cursor: pointer;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+}
+.cella-eff:hover { border-color: var(--evidenza); }
+.interruttore { align-items: center; gap: 6px; }
+
+/* Scheda Formule */
+.formule-scheda .barra { flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin-bottom: 10px; }
+.formule-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-items: start; }
+.formule-griglia .riga { align-items: center; gap: 6px; }
