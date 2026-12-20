@@ -24,7 +24,7 @@ npm.cmd run build
 npm.cmd run play
 ```
 
-Apri l’indirizzo stampato nel terminale, di solito `http://127.0.0.1:4173/`. Il gioco parte dalla mappa iniziale. Dopo la prima installazione delle dipendenze, tutto funziona in locale. Il comando `play` converte il progetto in memoria e avvia il server su localhost.
+Apri l’indirizzo stampato nel terminale, `http://127.0.0.1:5181/` (porta fissa). Il gioco parte dalla mappa iniziale. Dopo la prima installazione delle dipendenze, tutto funziona in locale. Il comando `play` converte il progetto in memoria e avvia il server su localhost.
 
 Usa le frecce per muoverti ed **E** per interagire o continuare un dialogo. Il gioco gestisce collisioni, collegamenti tra mappe, porte, dialoghi, oggetti e incontri. I progressi si salvano automaticamente nel browser per ogni ID e versione del progetto e si ritrovano quando si riapre lo stesso indirizzo.
 
